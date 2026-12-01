@@ -167,6 +167,8 @@ export default function Orders({ Share, workspace }) {
     };
   }, [activity.clinic, shop?.shop_id]);
   const rooms = activity.clinic && Array.isArray(shop?.clinic_rooms) ? shop.clinic_rooms : [];
+  // Reserved numbers for home bookings: the line then goes by number.
+  const slots = activity.clinic && Array.isArray(shop?.reserved_slots) ? shop.reserved_slots : [];
   const paused = activity.clinic && queuePaused(pausedOn);
   // Laundries, car washes, tailors…: a service is «worked on», not «prepared».
   const service = !activity.clinic && !activity.foodService;
@@ -521,7 +523,7 @@ export default function Orders({ Share, workspace }) {
             Date.now() - 7 * 86400000),
     ),
   };
-  if (activity.clinic) groups.preparing.sort(queueCompare);
+  if (activity.clinic) groups.preparing.sort((a, b) => queueCompare(a, b, slots.length > 0));
   const prepTimes = rows
     .map((order) =>
       secondsBetween(
@@ -1217,6 +1219,13 @@ export default function Orders({ Share, workspace }) {
                     {paused ? bippoT('عاود افتح الأرقام') : bippoT('وقّف الأرقام')}
                   </button>
                 </div>
+                {slots.length > 0 && (
+                  <p className="clinic-slots-note">
+                    {bippoT('أرقام محجوزة للي يحجزو من الدار، تخطاهم في الورق: {0}', [
+                      slots.join('، '),
+                    ])}
+                  </p>
+                )}
                 <div
                   className="clinic-doctor"
                   role="group"

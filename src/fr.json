@@ -1,4 +1,8 @@
 {
+  "أماكن محجوزة في الطابور (اختياري)": "Places réservées dans la file (facultatif)",
+  "مثلًا 3، 6، 9، 12، 15": "par ex. 3, 6, 9, 12, 15",
+  "للعيادة اللي مازالت تعطي أرقام في الورق: اللي يحجز من الدار ياخذ واحد من هاد الأرقام، وفي الورق تخطاهم. الحصة تولّي عددهم.": "Pour une clinique qui donne encore des numéros papier : la réservation à distance prend un de ces numéros, et on les saute sur papier. Le quota devient leur nombre.",
+  "أرقام محجوزة للي يحجزو من الدار، تخطاهم في الورق: {0}": "Numéros réservés aux patients à distance, à sauter sur papier : {0}",
   "الطبيب مازال ما وصلش": "Le médecin n’est pas encore arrivé",
   "الطبيب وصل": "Le médecin est arrivé",
   "بدا الفحص": "Les consultations ont commencé",

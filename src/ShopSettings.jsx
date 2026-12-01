@@ -5,9 +5,12 @@ import { cloud, db } from './store';
 import { getSettings, saveSettings } from './shopSettings';
 import { shopActivity } from './shopActivities';
 import { rememberBranch } from './merchantBranches';
+import { parseSlots } from './clinicRules';
 import MerchantAlertSettings from './MerchantAlertSettings';
 import './shop-settings.css';
 export default function ShopSettings({ onSaved, branchOnly = false }) {
+  // Reserved numbers typed so far (the home quota is their count).
+  const slotsOf = (form) => parseSlots(form?.slots_text ?? (form?.reserved_slots || []).join(','));
   const [form, setForm] = useState(null),
     [error, setError] = useState(''),
     [message, setMessage] = useState(''),
@@ -98,21 +101,38 @@ export default function ShopSettings({ onSaved, branchOnly = false }) {
                 <fieldset className="clinic-remote-settings">
                   <legend>{bippoT('الحجز من الدار')}</legend>
                   <label>
+                    {bippoT('أماكن محجوزة في الطابور (اختياري)')}
+                    <input
+                      disabled={busy}
+                      maxLength={150}
+                      dir="ltr"
+                      inputMode="numeric"
+                      placeholder={bippoT('مثلًا 3، 6، 9، 12، 15')}
+                      value={form.slots_text ?? (form.reserved_slots || []).join(', ')}
+                      onChange={(e) => update('slots_text', e.target.value)}
+                    />
+                  </label>
+                  <p>
+                    {bippoT(
+                      'للعيادة اللي مازالت تعطي أرقام في الورق: اللي يحجز من الدار ياخذ واحد من هاد الأرقام، وفي الورق تخطاهم. الحصة تولّي عددهم.',
+                    )}
+                  </p>
+                  <label>
                     {bippoT('أرقام الحجز من الدار في اليوم')}
                     <input
                       type="number"
                       min={0}
                       max={200}
                       inputMode="numeric"
-                      disabled={busy}
-                      value={form.remote_quota ?? 0}
+                      disabled={busy || slotsOf(form).length > 0}
+                      value={slotsOf(form).length || (form.remote_quota ?? 0)}
                       onChange={(e) => update('remote_quota', e.target.value)}
                     />
                   </label>
                   <label>
                     {bippoT('يبدا الحجز من الدار على الساعة')}
                     <select
-                      disabled={busy || !Number(form.remote_quota)}
+                      disabled={busy || !(Number(form.remote_quota) || slotsOf(form).length)}
                       value={form.remote_opens_hour ?? 7}
                       onChange={(e) => update('remote_opens_hour', e.target.value)}
                     >
@@ -128,7 +148,7 @@ export default function ShopSettings({ onSaved, branchOnly = false }) {
                       '0 = مطفي. كي تفعّلو، الرابط اللي تحت يعطي غير هاد العدد من الأرقام كل يوم، وكل تليفون رقم واحد. الباقي للي يجيو للعيادة ويسكانيو الكود تاع الاستقبال: اطبعو من جديد من «الفروع والأكواد».',
                     )}
                   </p>
-                  {Number(form.remote_quota) > 0 && form.shop_id && (
+                  {(Number(form.remote_quota) > 0 || slotsOf(form).length > 0) && form.shop_id && (
                     <p className="clinic-remote-link">
                       {bippoT('رابط الحجز من الدار (فيسبوك، واتساب):')}
                       <code dir="ltr">{ticketLink('queue/' + form.shop_id)}</code>

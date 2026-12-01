@@ -19,14 +19,25 @@ export function waitedMinutes(order, now = Date.now()) {
   return Number.isFinite(since) ? Math.max(0, Math.floor((now - since) / 60000)) : 0;
 }
 
-// Line order: priority patients first, then time in line, then id (same as the server).
-export function queueCompare(a, b) {
+// Line order: priority patients first, then time in line (or the number, when
+// the clinic keeps reserved numbers), then id (same as the server).
+export function queueCompare(a, b, byNumber = false) {
   const since = (row) => row.restored_at || row.created_at;
   return (
     Number(Boolean(b.priority)) - Number(Boolean(a.priority)) ||
+    (byNumber ? Number(a.number) - Number(b.number) : 0) ||
     since(a).localeCompare(since(b)) ||
     a.id.localeCompare(b.id)
   );
+}
+// Reserved numbers for home bookings: «3، 6، 9» → [3, 6, 9] (1–500, up to 30).
+export function parseSlots(raw) {
+  const values = String(raw || '')
+    .replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .split(/[^0-9]+/)
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n >= 1 && n <= 500);
+  return [...new Set(values)].sort((a, b) => a - b).slice(0, 30);
 }
 
 // Rooms or doctors typed at reception: «القاعة 1، د. سعاد» → ['القاعة 1', 'د. سعاد'].

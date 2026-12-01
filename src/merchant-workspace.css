@@ -1014,3 +1014,12 @@
   border-color: #0c3e38;
   color: #fff;
 }
+.clinic-slots-note {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #e6f0fb;
+  color: #2a5b8a;
+  font-size: 13px;
+  font-weight: 700;
+}

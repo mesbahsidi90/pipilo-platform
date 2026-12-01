@@ -4,7 +4,7 @@ import { shopActivity } from './shopActivities';
 import { cleanCustomerOptions, themeKey } from './customerThemes';
 import { toneKey } from './alertTones';
 import { reviewUrl } from './guestExperience';
-import { parseRooms } from './clinicRules';
+import { parseRooms, parseSlots } from './clinicRules';
 const key = 'bippo-shop-settings';
 export const defaults = {
   name: bippoT('محلي'),
@@ -33,6 +33,7 @@ export const defaults = {
   clinic_rooms: [],
   remote_quota: 0,
   remote_opens_hour: 7,
+  reserved_slots: [],
   display_language: 'ar',
   display_style: {},
 };
@@ -133,6 +134,7 @@ export async function saveSettings(value) {
     ...(value.kind === 'clinic' && {
       clinic_rooms: parseRooms(value.rooms_text ?? (value.clinic_rooms || []).join(',')),
       remote_quota: Math.min(200, Math.max(0, Math.round(Number(value.remote_quota) || 0))),
+      reserved_slots: parseSlots(value.slots_text ?? (value.reserved_slots || []).join(',')),
       remote_opens_hour: Math.min(
         23,
         Math.max(0, Math.round(Number(value.remote_opens_hour) || 0)),

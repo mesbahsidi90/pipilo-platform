@@ -29,6 +29,7 @@ import {
   track,
   display,
   displayBranding,
+  displayCodeToken,
   subscribe,
   sandbox,
 } from './store';
@@ -116,6 +117,7 @@ const routeTitles = {
   demo: bippoT('تجربة Bipilo'),
   jarreb: bippoT('جرّب لوحة التحكم'),
   display: bippoT('شاشة الانتظار'),
+  s: bippoT('شاشة الانتظار'),
   follow: bippoT('تتبّع الطلب'),
   invite: bippoT('قبول الدعوة'),
   reset: bippoT('استرجاع كلمة المرور'),
@@ -174,6 +176,8 @@ function App() {
     <Customer key={token} token={token} />
   ) : page === 'display' ? (
     <Display key={token} token={token} />
+  ) : page === 's' && token ? (
+    <ShortDisplay key={token} code={token} />
   ) : page === 'login' ? (
     <Dashboard loginPage />
   ) : page === 'dashboard' ? (
@@ -183,7 +187,9 @@ function App() {
   );
   // No trial bar on the full-screen displays (TV, kitchen, counter tablet).
   const screen =
-    page === 'display' || (page === 'dashboard' && ['kitchen', 'customer-screen'].includes(token));
+    page === 'display' ||
+    page === 's' ||
+    (page === 'dashboard' && ['kitchen', 'customer-screen'].includes(token));
   if (!sandbox || page === 'jarreb' || screen) return view;
   return (
     <>
@@ -723,6 +729,48 @@ function Display({ token }) {
     };
   }, [token]);
   return <WaitingBoard orders={data} error={error} branding={branding} />;
+}
+// Short address for every activity's waiting screen: bipilo.app/s/k7m2x9.
+// The code is checked again every 10 minutes, so a changed link stops the old
+// screen; the screen speaks the branch's chosen language.
+function ShortDisplay({ code }) {
+  const [token, setToken] = useState(undefined);
+  useEffect(() => {
+    let alive = true;
+    const check = () =>
+      displayCodeToken(code)
+        .then((value) => alive && setToken(value))
+        .catch(() => {});
+    check();
+    const timer = setInterval(check, 10 * 60000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [code]);
+  useEffect(() => {
+    if (!token || new URLSearchParams(location.search).has('lang')) return;
+    displayBranding(token)
+      .then((value) => {
+        const wanted = value?.language === 'fr' ? 'fr' : 'ar';
+        if (wanted !== language) {
+          const next = new URL(location.href);
+          next.searchParams.set('lang', wanted);
+          location.replace(next.href);
+        }
+      })
+      .catch(() => {});
+  }, [token]);
+  if (token) return <Display key={token} token={token} />;
+  return (
+    <main className="short-screen-wait">
+      <p role={token === null ? 'alert' : 'status'}>
+        {token === null
+          ? bippoT('كود الشاشة ما راهوش صحيح. شوفو في Bipilo: الفروع والأكواد.')
+          : bippoT('جارٍ الاتصال…')}
+      </p>
+    </main>
+  );
 }
 createRoot(document.getElementById('root')).render(
   <>

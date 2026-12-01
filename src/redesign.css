@@ -62,3 +62,14 @@
   gap: 10px;
   margin-top: 12px;
 }
+/* bipilo.app/s/<code> while the code is checked. */
+.short-screen-wait {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #0e2929;
+  color: #d8ece2;
+  font-size: 22px;
+  text-align: center;
+}

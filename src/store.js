@@ -271,6 +271,14 @@ export async function screenStatus() {
   if (error) throw error;
   return data;
 }
+// Short screen address bipilo.app/s/k7m2x9: the code gives the branch's
+// current screen token (null when the code is unknown or was changed).
+export async function displayCodeToken(code) {
+  if (!cloud || !/^[a-z0-9]{6}$/i.test(code || '')) return null;
+  const { data, error } = await db.rpc('display_code_token', { code });
+  if (error) throw error;
+  return typeof data === 'string' && data ? data : null;
+}
 // The waiting screen's header and sound: shop name, logo, activity, tone.
 export async function displayBranding(token) {
   if (!cloud) {

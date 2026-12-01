@@ -68,6 +68,10 @@ function ScreenActions({ link, showField = false }) {
 export function shortScreenLink(code) {
   return code ? new URL('/tv/' + code, location.origin).href : null;
 }
+// The short address of the full waiting screen, for every activity: bipilo.app/s/k7m2x9.
+export function shortWaitingLink(code) {
+  return code ? new URL('/s/' + code, location.origin).href : null;
+}
 
 export function waitingDisplayLink(
   token,
@@ -138,7 +142,11 @@ function WaitingScreen({
   const { token, setToken, code, setCode, error, setError } = useWaitingToken();
   const [lang, setLang] = useState(language === 'fr' ? 'fr' : 'ar');
   const [langBusy, setLangBusy] = useState(false);
-  const link = token ? waitingDisplayLink(token, venue, branch, clinic, false, null, lang) : null;
+  // With a short code, the waiting screen's link is the short address.
+  const link = token
+    ? shortWaitingLink(code) || waitingDisplayLink(token, venue, branch, clinic, false, null, lang)
+    : null;
+  const screenAddress = code ? shortWaitingLink(code).replace(/^https?:\/\//, '') : null;
   const callsLink =
     token && !clinic ? waitingDisplayLink(token, venue, branch, false, true, code, lang) : null;
   const tvAddress = !clinic && code ? shortScreenLink(code).replace(/^https?:\/\//, '') : null;
@@ -206,6 +214,12 @@ function WaitingScreen({
       </label>
       <ScreenStylePicker value={screenStyle} canManage={canManage} onSaved={onStyle} />
       {!link && !error && <p role="status">{t('جارٍ الاتصال…')}</p>}
+      {screenAddress && (
+        <div className="branch-tv-address">
+          <span>{t('اكتب هاذ العنوان في متصفح التلفاز:')}</span>
+          <b dir="ltr">{screenAddress}</b>
+        </div>
+      )}
       {link && <ScreenActions key={link} link={link} showField />}
       {callsLink && (
         <div className="branch-calls-screen">

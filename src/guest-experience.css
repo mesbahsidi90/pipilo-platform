@@ -422,3 +422,7 @@
   background: #fff6e8;
   color: #8a4a00;
 }
+.star-rating-value {
+  font-weight: 700;
+  color: #0c3e38;
+}

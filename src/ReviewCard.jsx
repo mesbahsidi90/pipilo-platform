@@ -49,6 +49,11 @@ function StarRating({ ticket, initial }) {
           </button>
         ))}
       </div>
+      {shown > 0 && (
+        <p className="star-rating-value" aria-live="polite">
+          {bippoT(done ? 'قيّمت {0} من 5' : '{0} من 5', [shown])}
+        </p>
+      )}
       {done && <p role="status">{bippoT('شكرًا على تقييمك!')}</p>}
       {error && (
         <p role="alert" className="error">

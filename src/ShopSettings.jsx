@@ -1,4 +1,4 @@
-import { t as bippoT } from './i18n.js';
+import { t as bippoT, ticketLink } from './i18n.js';
 import React, { useState, useEffect } from 'react';
 import { LogOut, Save } from 'lucide-react';
 import { cloud, db } from './store';
@@ -95,6 +95,46 @@ export default function ShopSettings({ onSaved, branchOnly = false }) {
                     'افصل بينهم بفاصلة، حتى 10. يبان زرّ «نادِ التالي» لكل واحد، والمريض يشوف وين يروح. خليه فاضي إذا عندك طبيب واحد.',
                   )}
                 </p>
+                <fieldset className="clinic-remote-settings">
+                  <legend>{bippoT('الحجز من الدار')}</legend>
+                  <label>
+                    {bippoT('أرقام الحجز من الدار في اليوم')}
+                    <input
+                      type="number"
+                      min={0}
+                      max={200}
+                      inputMode="numeric"
+                      disabled={busy}
+                      value={form.remote_quota ?? 0}
+                      onChange={(e) => update('remote_quota', e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    {bippoT('يبدا الحجز من الدار على الساعة')}
+                    <select
+                      disabled={busy || !Number(form.remote_quota)}
+                      value={form.remote_opens_hour ?? 7}
+                      onChange={(e) => update('remote_opens_hour', e.target.value)}
+                    >
+                      {Array.from({ length: 24 }, (_, hour) => (
+                        <option key={hour} value={hour}>
+                          {String(hour).padStart(2, '0')}:00
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p>
+                    {bippoT(
+                      '0 = مطفي. كي تفعّلو، الرابط اللي تحت يعطي غير هاد العدد من الأرقام كل يوم، وكل تليفون رقم واحد. الباقي للي يجيو للعيادة ويسكانيو الكود تاع الاستقبال: اطبعو من جديد من «الفروع والأكواد».',
+                    )}
+                  </p>
+                  {Number(form.remote_quota) > 0 && form.shop_id && (
+                    <p className="clinic-remote-link">
+                      {bippoT('رابط الحجز من الدار (فيسبوك، واتساب):')}
+                      <code dir="ltr">{ticketLink('queue/' + form.shop_id)}</code>
+                    </p>
+                  )}
+                </fieldset>
               </>
             ) : (
               <>

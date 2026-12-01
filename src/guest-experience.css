@@ -426,3 +426,17 @@
   font-weight: 700;
   color: #0c3e38;
 }
+/* «احجز رقمي» from home: phone number, then the button. */
+.queue-remote {
+  display: grid;
+  gap: 10px;
+  text-align: start;
+}
+.queue-remote-left {
+  font-weight: 700;
+  color: #0c3e38;
+}
+.queue-remote input {
+  width: 100%;
+  font-size: 18px;
+}

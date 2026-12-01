@@ -22,7 +22,11 @@ export function CounterPoster({ shop, clinic = false, enabled = true }) {
   const invoice = !clinic && shop.tracking_mode === 'invoice';
   const route = clinic ? clinicRoute : invoice ? invoiceRoute : counterRoute;
   // In the trial, any phone reaches the trial's server copy.
-  const url = ticketLink(sandbox ? 'trial-place/' + trialPlaceId() : route(shop.shop_id));
+  const url = ticketLink(
+    sandbox
+      ? 'trial-place/' + trialPlaceId()
+      : route(shop.shop_id, clinic ? shop.reception_key : undefined),
+  );
   function downloadCode() {
     const svg = preview.current?.querySelector('svg');
     if (!svg) return;

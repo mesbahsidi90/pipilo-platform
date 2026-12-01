@@ -587,6 +587,7 @@ export default function Orders({ Share, workspace }) {
               <span className="clinic-place">
                 <b>#{groups.preparing.findIndex((row) => row.id === order.id) + 1}</b>
                 {order.priority && <b className="clinic-priority">{bippoT('أولوية')}</b>}
+                {order.remote && <b className="clinic-remote">{bippoT('من الدار')}</b>}
                 {bippoT('يستنّى من {0} د', [waitedMinutes(order)])}
               </span>
             )}

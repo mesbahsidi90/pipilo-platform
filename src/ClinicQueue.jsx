@@ -13,7 +13,9 @@ const vibrate = (pattern) => {
   }
 };
 
-export const clinicRoute = (id) => 'queue/' + (id || 'local');
+// The printed reception QR adds the branch's reception key: a scan there is
+// "on site" and never counts against the home-booking quota.
+export const clinicRoute = (id, here) => 'queue/' + (id || 'local') + (here ? '/' + here : '');
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 const demoPauseKey = 'bipilo-demo-clinic-pause';
@@ -37,13 +39,15 @@ function patchDemoRow(id, patch) {
   }
 }
 
-export async function clinicAction(operation, branch, requestToken, room) {
+export async function clinicAction(operation, branch, requestToken, room, here, phone) {
   if (cloud) {
     const { data, error } = await db.rpc('clinic_queue', {
       operation,
       branch: branch || null,
       request_token: requestToken || null,
       room: room || null,
+      here: here || null,
+      phone: phone || null,
     });
     if (error?.message === 'BIPILO_MONTHLY_TICKET_LIMIT' && operation === 'add') {
       throw new Error(t('وصلت للحد الشهري. تقدر تكمّل الطلبات المفتوحة أو تطلب تفعيل الاحترافية.'));
@@ -85,18 +89,32 @@ export async function clinicAction(operation, branch, requestToken, room) {
   return null;
 }
 
+// #queue/<branch>/<reception key>: the key only comes from the printed QR.
+const receptionKey = () => {
+  const key = location.hash.split('/')[2] || '';
+  return uuid.test(key) ? key : null;
+};
+const remoteErrors = {
+  phone: 'دخّل رقم تليفون صحيح.',
+  phone_used: 'هاد التليفون عندو رقم اليوم من قبل.',
+  full: 'كملو أرقام الحجز من الدار لليوم. تقدر تجي للعيادة وتسكاني الكود في الاستقبال.',
+};
+
 export default function ClinicQueue({ branch }) {
   const [venue, setVenue] = useState(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [phone, setPhone] = useState('');
+  const here = receptionKey();
+  const remote = venue?.remote || null;
   useEffect(() => {
     let live = true;
     if (branch !== 'local' && !uuid.test(branch)) {
       setFailed(true);
       return;
     }
-    clinicAction('info', branch)
+    clinicAction('info', branch, null, null, here)
       .then((value) => {
         if (live) {
           setVenue(value);
@@ -109,9 +127,10 @@ export default function ClinicQueue({ branch }) {
     return () => {
       live = false;
     };
-  }, [branch]);
+  }, [branch, here]);
 
-  async function join() {
+  async function join(event) {
+    event?.preventDefault();
     if (venue?.paused) return;
     setBusy(true);
     setError('');
@@ -125,10 +144,18 @@ export default function ClinicQueue({ branch }) {
       }
       const request = (!previous.order && previous.request) || crypto.randomUUID();
       sessionStorage.setItem(key, JSON.stringify({ request }));
-      const ticket = await clinicAction('join', branch, request);
+      const ticket = await clinicAction('join', branch, request, null, here, phone);
       if (ticket?.paused) {
         sessionStorage.removeItem(key);
         setVenue((value) => ({ ...value, paused: true }));
+        return;
+      }
+      if (ticket?.error) {
+        if (ticket.error === 'full')
+          setVenue((value) => ({ ...value, remote: { ...value.remote, left: 0 } }));
+        else if (ticket.error === 'not_open')
+          setVenue((value) => ({ ...value, remote: { ...value.remote, open: false } }));
+        else setError(t(remoteErrors[ticket.error] || remoteErrors.phone));
         return;
       }
       if (!ticket?.token) throw new Error();
@@ -153,6 +180,37 @@ export default function ClinicQueue({ branch }) {
               <p role="status" className="queue-closed">
                 {t('الأرقام وقفت لليوم. توجّه للاستقبال.')}
               </p>
+            ) : remote && !remote.open ? (
+              <p role="status" className="queue-closed">
+                {t('الحجز من الدار يبدا على الساعة {0}:00.', [remote.opens])}
+              </p>
+            ) : remote && remote.left < 1 ? (
+              <p role="status" className="queue-closed">
+                {t(remoteErrors.full)}
+              </p>
+            ) : remote ? (
+              <form className="queue-remote" onSubmit={join}>
+                <p className="queue-remote-left">
+                  {t('بقاو {0} أرقام للحجز من الدار اليوم.', [remote.left])}
+                </p>
+                <label>
+                  {t('رقم تليفونك')}
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    dir="ltr"
+                    required
+                    maxLength={20}
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                  />
+                </label>
+                <small>{t('رقم واحد لكل تليفون في اليوم. العيادة تقدر تعيطلك إذا لزم.')}</small>
+                <button className="button full" disabled={busy || !phone.trim()}>
+                  {t('احجز رقمي')}
+                </button>
+              </form>
             ) : (
               <>
                 <p>{t('خذ رقمك وفعّل التنبيه باش تعرف كي يجي دورك.')}</p>

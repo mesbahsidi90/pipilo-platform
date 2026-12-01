@@ -31,6 +31,8 @@ export const defaults = {
   ordering_enabled: false,
   ordering_modes: ['pickup'],
   clinic_rooms: [],
+  remote_quota: 0,
+  remote_opens_hour: 7,
   display_language: 'ar',
   display_style: {},
 };
@@ -130,6 +132,11 @@ export async function saveSettings(value) {
     }),
     ...(value.kind === 'clinic' && {
       clinic_rooms: parseRooms(value.rooms_text ?? (value.clinic_rooms || []).join(',')),
+      remote_quota: Math.min(200, Math.max(0, Math.round(Number(value.remote_quota) || 0))),
+      remote_opens_hour: Math.min(
+        23,
+        Math.max(0, Math.round(Number(value.remote_opens_hour) || 0)),
+      ),
     }),
     waiting_mode: value.waiting_mode,
     tracking_mode: ['counter', 'invoice'].includes(value.tracking_mode)

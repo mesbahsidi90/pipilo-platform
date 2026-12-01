@@ -655,7 +655,9 @@ export default function Orders({ Share, workspace }) {
         <div className="merchant-order-actions">
           {order.status === 'cancelled' ? (
             <>
-              <span className="merchant-cancelled-label">{statuses.cancelled}</span>
+              <span className="merchant-cancelled-label">
+                {order.guest_cancelled_at ? bippoT('لغاه المريض') : statuses.cancelled}
+              </span>
               <button
                 type="button"
                 className="button outline small"

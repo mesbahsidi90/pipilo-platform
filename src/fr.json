@@ -1,4 +1,8 @@
 {
+  "متأكد تحب تلغي رقمك؟ بلاصتك تروح للي من بعدك.": "Voulez-vous vraiment annuler votre numéro ? Votre place ira au patient suivant.",
+  "ما قدرناش نلغيو رقمك. عاود المحاولة ولا قول للاستقبال.": "Impossible d’annuler votre numéro. Réessayez ou prévenez l’accueil.",
+  "ألغي رقمي": "Annuler mon numéro",
+  "لغاه المريض": "Annulé par le patient",
   "دخّل رقم تليفون صحيح.": "Entrez un numéro de téléphone valide.",
   "هاد التليفون عندو رقم اليوم من قبل.": "Ce téléphone a déjà un numéro aujourd’hui.",
   "كملو أرقام الحجز من الدار لليوم. تقدر تجي للعيادة وتسكاني الكود في الاستقبال.": "Les numéros à distance sont épuisés pour aujourd’hui. Vous pouvez venir et scanner le code à l’accueil.",

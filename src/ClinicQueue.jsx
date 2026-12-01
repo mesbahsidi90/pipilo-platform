@@ -297,7 +297,51 @@ export async function setQueuePaused(paused) {
 export const demoQueuePausedOn = () => (cloud ? null : readDemoPause());
 
 // Patient's page while waiting: people ahead and a rough estimate.
-export function QueuePlace({ queue }) {
+// «ألغي رقمي»: the patient gives up their own waiting number.
+export async function cancelTicket(ticket) {
+  if (cloud) {
+    const { data, error } = await db.rpc('guest_cancel_ticket', { ticket });
+    if (error) throw error;
+    return data === true;
+  }
+  const order = await track(ticket);
+  if (!order || order.status !== 'preparing') return false;
+  await transition(order, 'cancelled');
+  patchDemoRow(order.id, { guest_cancelled_at: new Date().toISOString() });
+  return true;
+}
+
+function CancelNumber({ ticket }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function cancel() {
+    if (!window.confirm(t('متأكد تحب تلغي رقمك؟ بلاصتك تروح للي من بعدك.'))) return;
+    setBusy(true);
+    setError('');
+    try {
+      if (!(await cancelTicket(ticket))) throw new Error();
+      window.dispatchEvent(new Event('nawba-change'));
+    } catch {
+      setError(t('ما قدرناش نلغيو رقمك. عاود المحاولة ولا قول للاستقبال.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="queue-cancel">
+      <button type="button" className="button outline small" disabled={busy} onClick={cancel}>
+        {t('ألغي رقمي')}
+      </button>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function QueuePlace({ queue, ticket }) {
   const previous = useRef(null);
   const ahead = typeof queue?.ahead === 'number' ? queue.ahead : null;
   useEffect(() => {
@@ -328,6 +372,7 @@ export function QueuePlace({ queue }) {
           </span>
         </>
       )}
+      {ticket && <CancelNumber ticket={ticket} />}
     </section>
   );
 }

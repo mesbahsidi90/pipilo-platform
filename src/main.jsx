@@ -672,7 +672,7 @@ function Customer({ token }) {
       error={error || (!o && last ? bippoT('راجع موظف المحل باش يعطيك رابط الطلب.') : '')}
       loyalty={
         <>
-          <QueuePlace queue={o?.queue} />
+          <QueuePlace queue={o?.queue} ticket={token} />
           <OnlineOrderSummary online={o?.online} status={o?.status} />
           <LoyaltyCard card={card} />
           {hasMenu && (

@@ -440,3 +440,10 @@
   width: 100%;
   font-size: 18px;
 }
+/* «ألغي رقمي»: small, under the place in line. */
+.queue-cancel {
+  margin-top: 12px;
+}
+.queue-cancel .button {
+  font-size: 13px;
+}

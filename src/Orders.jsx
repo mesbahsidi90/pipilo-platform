@@ -68,6 +68,8 @@ import {
   addPatient,
   clinicAction,
   demoQueuePausedOn,
+  doctorInfo,
+  setDoctorStatus,
   setPriority,
   setQueuePaused,
 } from './ClinicQueue';
@@ -152,6 +154,18 @@ export default function Orders({ Share, workspace }) {
     if (!cloud) setPausedOn(demoQueuePausedOn());
     else if ('queue_paused_on' in shop) setPausedOn(shop.queue_paused_on || null);
   }, [shop]);
+  // «الطبيب وصل / بدا الفحص»: today's status, shown to waiting patients.
+  const [doctor, setDoctor] = useState(null);
+  useEffect(() => {
+    if (!activity.clinic || !shop) return;
+    let alive = true;
+    doctorInfo(shop.shop_id)
+      .then((value) => alive && setDoctor(value))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [activity.clinic, shop?.shop_id]);
   const rooms = activity.clinic && Array.isArray(shop?.clinic_rooms) ? shop.clinic_rooms : [];
   const paused = activity.clinic && queuePaused(pausedOn);
   // Laundries, car washes, tailors…: a service is «worked on», not «prepared».
@@ -411,6 +425,9 @@ export default function Orders({ Share, workspace }) {
     try {
       const ticket = await clinicAction(operation, undefined, undefined, room);
       if (operation === 'add' && ticket) setSelected(ticket);
+      // A call means the doctor is examining (the server counts it the same way).
+      if (operation === 'next' && ticket && doctor?.status !== 'started')
+        setDoctor(cloud ? await doctorInfo(shop?.shop_id) : await setDoctorStatus('started'));
       setNotice(
         ticket
           ? room
@@ -438,6 +455,18 @@ export default function Orders({ Share, workspace }) {
           ? bippoT('الرقم {0} رجع لبلاصتو في الدور.', [order.number])
           : bippoT('الرقم {0} عندو أولوية، راه قدّام الدور.', [order.number]),
       );
+    } catch {
+      setNotice(bippoT('تعذر تحديث الطابور. عاود المحاولة.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeDoctor(status) {
+    setBusy(true);
+    setNotice('');
+    try {
+      setDoctor(await setDoctorStatus(status));
     } catch {
       setNotice(bippoT('تعذر تحديث الطابور. عاود المحاولة.'));
     } finally {
@@ -1187,6 +1216,29 @@ export default function Orders({ Share, workspace }) {
                     {paused ? <CirclePlay size={18} /> : <CirclePause size={18} />}
                     {paused ? bippoT('عاود افتح الأرقام') : bippoT('وقّف الأرقام')}
                   </button>
+                </div>
+                <div
+                  className="clinic-doctor"
+                  role="group"
+                  aria-label={bippoT('المرضى يشوفو حالة الطبيب في تليفوناتهم')}
+                >
+                  <span>{bippoT('المرضى يشوفو حالة الطبيب في تليفوناتهم')}</span>
+                  {[
+                    ['away', bippoT('الطبيب مازال ما وصلش')],
+                    ['arrived', bippoT('الطبيب وصل')],
+                    ['started', bippoT('بدا الفحص')],
+                  ].map(([status, label]) => (
+                    <button
+                      key={status}
+                      type="button"
+                      className={'button outline small' + (doctor?.status === status ? ' on' : '')}
+                      aria-pressed={doctor?.status === status}
+                      disabled={busy}
+                      onClick={() => changeDoctor(status)}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
                 {paused && (
                   <p className="clinic-paused-note" role="status">

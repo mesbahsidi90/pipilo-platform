@@ -447,3 +447,34 @@
 .queue-cancel .button {
   font-size: 13px;
 }
+/* «الطبيب وصل / بدا الفحص» on the patient's pages. */
+.doctor-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  background: #fff3e6;
+  color: #8a4a00;
+}
+.doctor-status i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.doctor-status.arrived {
+  background: #e6f0fb;
+  color: #2a5b8a;
+}
+.doctor-status.started {
+  background: #e3f4ea;
+  color: #1d6b43;
+}
+.doctor-status small {
+  font-weight: 400;
+  opacity: 0.8;
+}

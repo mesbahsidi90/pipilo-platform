@@ -4,7 +4,15 @@ import { cloud, db, createOrder, listOrders, sandbox, track, transition } from '
 import { getSettings } from './shopSettings';
 import { active } from './domain';
 import Brand from './Brand';
-import { becameNear, queueCompare, queuePaused, algiersToday } from './clinicRules';
+import {
+  becameNear,
+  queueCompare,
+  queuePaused,
+  algiersToday,
+  algiersTime,
+  readDemoDoctor,
+  writeDemoDoctor,
+} from './clinicRules';
 const vibrate = (pattern) => {
   try {
     navigator.vibrate?.(pattern);
@@ -106,7 +114,21 @@ export default function ClinicQueue({ branch }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [phone, setPhone] = useState('');
+  const [doctor, setDoctor] = useState(null);
   const here = receptionKey();
+  useEffect(() => {
+    let live = true;
+    const check = () =>
+      doctorInfo(branch)
+        .then((value) => live && setDoctor(value))
+        .catch(() => {});
+    check();
+    const timer = setInterval(check, 60000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [branch]);
   const remote = venue?.remote || null;
   useEffect(() => {
     let live = true;
@@ -176,6 +198,7 @@ export default function ClinicQueue({ branch }) {
         {venue && (
           <>
             <p>{venue.name}</p>
+            <DoctorStatus doctor={doctor} />
             {venue.paused ? (
               <p role="status" className="queue-closed">
                 {t('الأرقام وقفت لليوم. توجّه للاستقبال.')}
@@ -297,6 +320,42 @@ export async function setQueuePaused(paused) {
 export const demoQueuePausedOn = () => (cloud ? null : readDemoPause());
 
 // Patient's page while waiting: people ahead and a rough estimate.
+// «الطبيب وصل / بدا الفحص»: reception sets today's status (null clears it).
+export async function setDoctorStatus(status) {
+  if (cloud) {
+    const { data, error } = await db.rpc('clinic_doctor_status', { state: status || null });
+    if (error) throw error;
+    return data || null;
+  }
+  const value = writeDemoDoctor(status);
+  if (sandbox) void import('./trialSync').then((m) => m.saveTrialPlace(true));
+  return value;
+}
+// Today's status for anyone with the clinic link: {status, at} or null.
+export async function doctorInfo(branch) {
+  if (!cloud) return readDemoDoctor();
+  if (!uuid.test(branch || '')) return null;
+  const { data, error } = await db.rpc('clinic_doctor_info', { branch });
+  if (error) throw error;
+  return data || null;
+}
+const doctorCopy = {
+  away: 'الطبيب مازال ما وصلش',
+  arrived: 'الطبيب وصل',
+  started: 'بدا الفحص',
+};
+export function DoctorStatus({ doctor }) {
+  if (!doctor || !doctorCopy[doctor.status]) return null;
+  const time = algiersTime(doctor.at);
+  return (
+    <p className={'doctor-status ' + doctor.status} role="status">
+      <i aria-hidden="true" />
+      {t(doctorCopy[doctor.status])}
+      {time && doctor.status !== 'away' && <small dir="ltr">{time}</small>}
+    </p>
+  );
+}
+
 // «ألغي رقمي»: the patient gives up their own waiting number.
 export async function cancelTicket(ticket) {
   if (cloud) {
@@ -353,6 +412,7 @@ export function QueuePlace({ queue, ticket }) {
   const near = ahead > 0 && ahead <= 2;
   return (
     <section className={'queue-place' + (near ? ' queue-near' : '')} aria-live="polite">
+      <DoctorStatus doctor={queue.doctor} />
       {queue.priority && <small className="queue-priority">{t('عندك أولوية في الدور')}</small>}
       {near && <strong className="queue-near-title">{t('قرب دورك!')}</strong>}
       {queue.ahead === 0 ? (

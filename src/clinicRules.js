@@ -56,3 +56,39 @@ export function algiersToday(now = Date.now()) {
 }
 export const queuePaused = (pausedOn, now = Date.now()) =>
   Boolean(pausedOn) && pausedOn === algiersToday(now);
+
+// «الطبيب وصل / بدا الفحص»: away | arrived | started, for today only.
+export const doctorStates = ['away', 'arrived', 'started'];
+const demoDoctorKey = 'bipilo-demo-doctor';
+export function readDemoDoctor(now = Date.now()) {
+  try {
+    const value = JSON.parse(localStorage.getItem(demoDoctorKey) || 'null');
+    return value && value.on === algiersToday(now) && doctorStates.includes(value.status)
+      ? { status: value.status, at: value.at }
+      : null;
+  } catch {
+    return null;
+  }
+}
+export function writeDemoDoctor(status, now = Date.now()) {
+  try {
+    if (!status) localStorage.removeItem(demoDoctorKey);
+    else
+      localStorage.setItem(
+        demoDoctorKey,
+        JSON.stringify({ status, on: algiersToday(now), at: new Date(now).toISOString() }),
+      );
+  } catch {
+    // Demo only.
+  }
+  return readDemoDoctor(now);
+}
+// «09:40» in Algeria.
+export const algiersTime = (at) =>
+  at
+    ? new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Algiers',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(at))
+    : '';

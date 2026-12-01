@@ -1,5 +1,5 @@
 import { cloud, db, listOrders, sandbox, track } from './store';
-import { queueCompare } from './clinicRules';
+import { queueCompare, readDemoDoctor } from './clinicRules';
 import { getSettings } from './shopSettings';
 import { demoOnlineDetails } from './ordering';
 const key = 'bippo-guest-signals';
@@ -65,6 +65,7 @@ export async function guestExtras(ticket) {
         return {
           ahead: rows.filter((row) => row.id !== o.id && queueCompare(row, o) < 0).length,
           priority: Boolean(o.priority),
+          doctor: readDemoDoctor(),
           minutes_each: null,
         };
       })(),

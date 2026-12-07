@@ -52,12 +52,11 @@ export default function WaitingBoard({ orders, error, branding }) {
   const previousReady = useRef(null);
   const timers = useRef([]);
   const labels = new URLSearchParams(location.search);
-  const clinic = labels.get('queue') === '1' || branding?.kind === 'clinic';
   // «شاشة النداء» (?calls=1): only the called numbers, for «نداء سريع».
-  const callsOnly = !clinic && labels.get('calls') === '1';
+  const callsOnly = labels.get('calls') === '1';
   // Recorded Arabic clips («الطلب رقم 57 جاهز») work on TVs without an Arabic
-  // voice. Clinics (rooms) and French keep the browser voice.
-  const canClips = !clinic && language !== 'fr';
+  // voice. French keeps the browser voice.
+  const canClips = language !== 'fr';
   const [voiceMode, setVoiceMode] = useState(() => recalledMode(callsOnly ? 'voice' : 'both'));
   const voice = useRef(null);
   const caller = () => (voice.current ??= createVoiceCaller());
@@ -69,7 +68,7 @@ export default function WaitingBoard({ orders, error, branding }) {
     typeof branding?.logo === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(branding.logo)
       ? branding.logo
       : '';
-  const view = boardView(orders || [], { clinic, now });
+  const view = boardView(orders || [], { now });
   // The look chosen in «الفروع والأكواد»: dots or plain digits, and a colour set.
   const look = screenStyle({
     digits: branding?.digits,
@@ -159,9 +158,6 @@ export default function WaitingBoard({ orders, error, branding }) {
     const until = Date.now() + FLASH_MS;
     setFlash((value) => ({ ...value, ...Object.fromEntries(called.map((n) => [n, until])) }));
     if (!sound) return;
-    const rooms = Object.fromEntries(
-      orders.filter((o) => o.status === 'ready' && o.room).map((o) => [o.number, o.room]),
-    );
     const clips = canClips && voiceMode !== 'ring';
     const ring = () => {
       player.current ??= createOrderAudio(toneSource(tone));
@@ -176,7 +172,7 @@ export default function WaitingBoard({ orders, error, branding }) {
               // No clips (offline, blocked): the ring still calls.
               if (!ok && voiceMode === 'voice') return ring().catch(() => {});
             })
-        : speakCalls(called, { lang: language, clinic, rooms });
+        : speakCalls(called, { lang: language });
     const announce = () => {
       if (clips && voiceMode === 'voice') return speak();
       return ring()
@@ -190,7 +186,7 @@ export default function WaitingBoard({ orders, error, branding }) {
     };
     void announce();
     if (repeat) timers.current.push(setTimeout(announce, clips ? 7000 : 9000));
-  }, [orders, error, sound, clinic, repeat, tone, voiceMode, canClips]);
+  }, [orders, error, sound, repeat, tone, voiceMode, canClips]);
 
   async function enableSound() {
     // TV browsers only allow sound and speech after a tap or a remote key.
@@ -252,9 +248,7 @@ export default function WaitingBoard({ orders, error, branding }) {
   const fresh = latest && flash[latest.number] > now;
   return (
     <main
-      className={
-        'waiting-board themed' + (clinic ? ' clinic' : '') + (callsOnly ? ' calls-only' : '')
-      }
+      className={'waiting-board themed' + (callsOnly ? ' calls-only' : '')}
       style={themeVars(look.theme, look.palette)}
       data-theme={look.theme}
     >
@@ -334,22 +328,15 @@ export default function WaitingBoard({ orders, error, branding }) {
       )}
       <div className="waiting-board-grid">
         <section className="waiting-board-called" aria-live="polite">
-          <h2>{t(clinic ? 'تم النداء' : callsOnly ? 'تفضّل استلم طلبك' : 'جاهز')}</h2>
+          <h2>{t(callsOnly ? 'تفضّل استلم طلبك' : 'جاهز')}</h2>
           {latest ? (
             <div className={'waiting-board-latest' + (fresh ? ' fresh' : '')}>
-              <small>{t(clinic ? 'الرقم المنادى' : 'آخر طلب واجد')}</small>
+              <small>{t('آخر طلب واجد')}</small>
               {number(latest.number)}
-              {clinic && (
-                <strong>
-                  {latest.room ? t('تفضّل إلى {0}', [latest.room]) : t('تفضّل للاستقبال')}
-                </strong>
-              )}
             </div>
           ) : (
             <p className="waiting-board-empty">
-              {orders
-                ? t(clinic ? 'ما كاش نداء دروك.' : 'ما كاش طلب واجد دروك.')
-                : t('جارٍ الاتصال…')}
+              {orders ? t('ما كاش طلب واجد دروك.') : t('جارٍ الاتصال…')}
             </p>
           )}
           {view.recent.length > 0 && (
@@ -357,7 +344,6 @@ export default function WaitingBoard({ orders, error, branding }) {
               {view.recent.map((order) => (
                 <li key={order.number} className={flash[order.number] > now ? 'fresh' : ''}>
                   {number(order.number)}
-                  {order.room && <small>{order.room}</small>}
                 </li>
               ))}
             </ul>
@@ -366,7 +352,7 @@ export default function WaitingBoard({ orders, error, branding }) {
         {!callsOnly && (
           <section className="waiting-board-waiting">
             <h2>
-              {t(clinic ? 'في الانتظار' : 'قيد التحضير')}
+              {t('قيد التحضير')}
               {view.preparing.length > 0 && <span>{view.preparing.length}</span>}
             </h2>
             {view.preparing.length ? (
@@ -377,9 +363,7 @@ export default function WaitingBoard({ orders, error, branding }) {
               </ul>
             ) : (
               <p className="waiting-board-empty">
-                {orders
-                  ? t(clinic ? 'ما كاش مريض يستنّى.' : 'ما كاش طلبات قيد التحضير.')
-                  : t('جارٍ الاتصال…')}
+                {orders ? t('ما كاش طلبات قيد التحضير.') : t('جارٍ الاتصال…')}
               </p>
             )}
           </section>

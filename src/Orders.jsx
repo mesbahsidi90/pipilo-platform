@@ -26,11 +26,6 @@ import {
   Megaphone,
   RotateCcw,
   X,
-  Phone,
-  UserX,
-  CirclePause,
-  CirclePlay,
-  Star,
   Ellipsis,
 } from 'lucide-react';
 import {
@@ -64,16 +59,6 @@ import MerchantAssistant from './MerchantAssistant';
 import MerchantTeam, { BranchSelector, workspaceAction } from './MerchantTeam';
 import { rememberBranch } from './merchantBranches';
 import './merchant-workspace.css';
-import {
-  addPatient,
-  clinicAction,
-  demoQueuePausedOn,
-  doctorInfo,
-  setDoctorStatus,
-  setPriority,
-  setQueuePaused,
-} from './ClinicQueue';
-import { cleanPhone, queueCompare, queuePaused, waitedMinutes, whatsappLink } from './clinicRules';
 import { usePanelTitle } from './pageTitle';
 import { retryPush } from './OrderAlerts';
 import { staffSignals } from './guestApi';
@@ -96,7 +81,6 @@ export default function Orders({ Share, workspace }) {
     [error, setError] = useState(''),
     [number, setNumber] = useState(''),
     [guestName, setGuestName] = useState(''),
-    [patient, setPatient] = useState({ name: '', phone: '' }),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
     [selected, setSelected] = useState(null),
@@ -112,8 +96,7 @@ export default function Orders({ Share, workspace }) {
     [paidPlan, setPaidPlan] = useState(null),
     [workspaceData, setWorkspaceData] = useState(null),
     [workspaceError, setWorkspaceError] = useState(''),
-    [staffSound, setStaffSound] = useState(false),
-    [pausedOn, setPausedOn] = useState(null);
+    [staffSound, setStaffSound] = useState(false);
   const cueState = useRef(null);
   const cueAudio = useRef(null);
 
@@ -148,30 +131,8 @@ export default function Orders({ Share, workspace }) {
     };
   }, [shop?.shop_id]);
   const activity = shopActivity(shop?.kind);
-  useEffect(() => {
-    // A settings save returns only the edited fields: keep the pause we know.
-    if (!shop) return;
-    if (!cloud) setPausedOn(demoQueuePausedOn());
-    else if ('queue_paused_on' in shop) setPausedOn(shop.queue_paused_on || null);
-  }, [shop]);
-  // «الطبيب وصل / بدا الفحص»: today's status, shown to waiting patients.
-  const [doctor, setDoctor] = useState(null);
-  useEffect(() => {
-    if (!activity.clinic || !shop) return;
-    let alive = true;
-    doctorInfo(shop.shop_id)
-      .then((value) => alive && setDoctor(value))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [activity.clinic, shop?.shop_id]);
-  const rooms = activity.clinic && Array.isArray(shop?.clinic_rooms) ? shop.clinic_rooms : [];
-  // Reserved numbers for home bookings: the line then goes by number.
-  const slots = activity.clinic && Array.isArray(shop?.reserved_slots) ? shop.reserved_slots : [];
-  const paused = activity.clinic && queuePaused(pausedOn);
   // Laundries, car washes, tailors…: a service is «worked on», not «prepared».
-  const service = !activity.clinic && !activity.foodService;
+  const service = !activity.foodService;
   useEffect(() => {
     let alive = true;
     async function load() {
@@ -295,31 +256,17 @@ export default function Orders({ Share, workspace }) {
   async function mark(o, status) {
     setBusy(true);
     try {
-      await transition(o, status, { clinic: activity.clinic });
+      await transition(o, status);
       const message = {
         collected: bippoT(
-          activity.clinic
-            ? 'دخل المريض'
-            : service
-              ? 'التيكي {0} تسلّم وبقى محفوظ في السجل.'
-              : 'الطلب {0} تسلّم وبقى محفوظ في السجل.',
+          service
+            ? 'التيكي {0} تسلّم وبقى محفوظ في السجل.'
+            : 'الطلب {0} تسلّم وبقى محفوظ في السجل.',
           [o.number],
         ),
-        ready: bippoT(
-          activity.clinic
-            ? 'نادينا الرقم {0}.'
-            : service
-              ? 'التيكي {0} راه واجد.'
-              : 'الطلب {0} راه واجد.',
-          [o.number],
-        ),
-        cancelled:
-          activity.clinic && o.status === 'ready'
-            ? bippoT('علّمنا أن {0} ما جاش. تقدر ترجّعو للانتظار من السجل.', [o.number])
-            : bippoT('الطلب تلغى وبقى محفوظ في السجل.'),
-        preparing: activity.clinic
-          ? bippoT('رجّعنا {0} للانتظار في آخر الصف.', [o.number])
-          : bippoT('الطلب رجع لقيد التحضير.'),
+        ready: bippoT(service ? 'التيكي {0} راه واجد.' : 'الطلب {0} راه واجد.', [o.number]),
+        cancelled: bippoT('الطلب تلغى وبقى محفوظ في السجل.'),
+        preparing: bippoT('الطلب رجع لقيد التحضير.'),
       };
       setNotice(message[status]);
       if (status === 'ready' && cloud) {
@@ -397,102 +344,6 @@ export default function Orders({ Share, workspace }) {
     return true;
   }
 
-  async function addToQueue(event) {
-    event.preventDefault();
-    const phone = cleanPhone(patient.phone);
-    if (phone === false) return setNotice(bippoT('رقم التليفون ماشي صحيح.'));
-    setBusy(true);
-    setNotice('');
-    try {
-      const ticket = await addPatient(patient.name, phone);
-      if (ticket?.error === 'phone') return setNotice(bippoT('رقم التليفون ماشي صحيح.'));
-      if (!ticket) return setNotice(bippoT('تعذر إضافة رقم دور.'));
-      setSelected(ticket);
-      setPatient({ name: '', phone: '' });
-      setNotice(
-        ticket.guest_name
-          ? bippoT('تزاد {0} برقم {1}.', [ticket.guest_name, ticket.number])
-          : bippoT('تزاد رقم الدور {0}.', [ticket.number]),
-      );
-    } catch (e) {
-      setNotice(e.message || bippoT('تعذر تحديث الطابور. عاود المحاولة.'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function manageQueue(operation, room) {
-    setBusy(true);
-    setNotice('');
-    try {
-      const ticket = await clinicAction(operation, undefined, undefined, room);
-      if (operation === 'add' && ticket) setSelected(ticket);
-      // A call means the doctor is examining (the server counts it the same way).
-      if (operation === 'next' && ticket && doctor?.status !== 'started')
-        setDoctor(cloud ? await doctorInfo(shop?.shop_id) : await setDoctorStatus('started'));
-      setNotice(
-        ticket
-          ? room
-            ? bippoT('نادينا الرقم {0} لـ {1}.', [ticket.number, room])
-            : bippoT(operation === 'next' ? 'نادينا الرقم {0}.' : 'تزاد رقم الدور {0}.', [
-                ticket.number,
-              ])
-          : bippoT(operation === 'next' ? 'ما كاش مريض يستنّى.' : 'تعذر إضافة رقم دور.'),
-      );
-    } catch {
-      setNotice(bippoT('تعذر تحديث الطابور. عاود المحاولة.'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function togglePriority(order) {
-    setBusy(true);
-    setNotice('');
-    try {
-      const done = await setPriority(order, !order.priority);
-      if (!done) return setNotice(bippoT('تغيرت حالة الطلب، حدّث الصفحة'));
-      setNotice(
-        order.priority
-          ? bippoT('الرقم {0} رجع لبلاصتو في الدور.', [order.number])
-          : bippoT('الرقم {0} عندو أولوية، راه قدّام الدور.', [order.number]),
-      );
-    } catch {
-      setNotice(bippoT('تعذر تحديث الطابور. عاود المحاولة.'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function changeDoctor(status) {
-    setBusy(true);
-    setNotice('');
-    try {
-      setDoctor(await setDoctorStatus(status));
-    } catch {
-      setNotice(bippoT('تعذر تحديث الطابور. عاود المحاولة.'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function togglePause() {
-    setBusy(true);
-    setNotice('');
-    try {
-      setPausedOn(await setQueuePaused(!paused));
-      setNotice(
-        paused
-          ? bippoT('رمز QR رجع يعطي أرقام.')
-          : bippoT('وقّفنا الأرقام لليوم. اللي عندهم رقم يكمّلو، وتقدر تزيد من هنا.'),
-      );
-    } catch {
-      setNotice(bippoT('تعذر تحديث الطابور. عاود المحاولة.'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const rows = orders || [];
   // Plan features for this branch; null while unknown (and in the demo = all on).
   // Only once both the plan and the shop are loaded (both empty must not match).
@@ -502,16 +353,12 @@ export default function Orders({ Share, workspace }) {
   const hasFeature = (key) => !cloud || Boolean(planFeatures?.includes(key));
   const freeBranch = Array.isArray(planFeatures) && !planFeatures.includes('reports');
   const graceUntil = cloud ? (branchPlan?.grace ?? null) : null;
-  const current = (order) =>
-    !activity.clinic || Date.parse(order.restored_at || order.created_at) > Date.now() - 86400000;
-  const laneLabels = activity.clinic
-    ? { preparing: bippoT('في الانتظار'), ready: bippoT('تم النداء') }
-    : service
-      ? { ...statuses, preparing: bippoT('راه يتخدم'), collected: bippoT('تسلّم') }
-      : statuses;
+  const laneLabels = service
+    ? { ...statuses, preparing: bippoT('راه يتخدم'), collected: bippoT('تسلّم') }
+    : statuses;
   const groups = {
-    preparing: rows.filter((order) => order.status === 'preparing' && current(order)),
-    ready: rows.filter((order) => order.status === 'ready' && current(order)),
+    preparing: rows.filter((order) => order.status === 'preparing'),
+    ready: rows.filter((order) => order.status === 'ready'),
     collected: rows.filter((order) => order.status === 'collected'),
     history: rows.filter(
       (order) =>
@@ -523,30 +370,16 @@ export default function Orders({ Share, workspace }) {
             Date.now() - 7 * 86400000),
     ),
   };
-  if (activity.clinic) groups.preparing.sort((a, b) => queueCompare(a, b, slots.length > 0));
   const prepTimes = rows
-    .map((order) =>
-      secondsBetween(
-        activity.clinic ? order.restored_at || order.created_at : order.created_at,
-        order.ready_at,
-      ),
-    )
+    .map((order) => secondsBetween(order.created_at, order.ready_at))
     .filter((value) => value != null);
   const average = prepTimes.length
     ? duration(prepTimes.reduce((total, value) => total + value, 0) / prepTimes.length)
     : '—';
   const tabs = [
     ['assistant', bippoT('المساعد الذكي'), Sparkles],
-    [
-      'orders',
-      activity.clinic
-        ? bippoT('الاستقبال')
-        : activity.foodService
-          ? bippoT('الطلبات')
-          : bippoT('التيكيات'),
-      List,
-    ],
-    ...(!activity.clinic ? [['call', bippoT('نداء سريع'), Megaphone]] : []),
+    ['orders', activity.foodService ? bippoT('الطلبات') : bippoT('التيكيات'), List],
+    ['call', bippoT('نداء سريع'), Megaphone],
     ...(!workspaceData?.staff ? [['features', bippoT('المزايا'), LayoutGrid]] : []),
     ['reports', bippoT('التحليلات'), BarChart3],
     ...(!cloud || (workspaceData?.manager && hasFeature('feedback'))
@@ -569,7 +402,7 @@ export default function Orders({ Share, workspace }) {
   usePanelTitle(tab === 'orders' ? bippoT('لوحة التحكم') : activeTab?.[1] || screenTitle);
   const managerActions = !cloud || (workspaceData && !workspaceData.staff);
   const numberLabel = activity.foodService ? bippoT('رقم الطلب') : bippoT('رقم التيكي');
-  const fixedCounter = !activity.clinic && shop?.tracking_mode === 'counter';
+  const fixedCounter = shop?.tracking_mode === 'counter';
   const pendingCounterOrder =
     fixedCounter && rows.find((order) => order.counter_pending && active(order));
 
@@ -614,39 +447,6 @@ export default function Orders({ Share, workspace }) {
           <DotNumber value={order.number} />
           <div>
             {order.guest_name && <b className="merchant-guest-name">{order.guest_name}</b>}
-            {activity.clinic && order.status === 'preparing' && (
-              <span className="clinic-place">
-                <b>#{groups.preparing.findIndex((row) => row.id === order.id) + 1}</b>
-                {order.priority && <b className="clinic-priority">{bippoT('أولوية')}</b>}
-                {order.remote && <b className="clinic-remote">{bippoT('من الدار')}</b>}
-                {bippoT('يستنّى من {0} د', [waitedMinutes(order)])}
-              </span>
-            )}
-            {activity.clinic && order.status === 'ready' && order.room && (
-              <span className="clinic-place">
-                <b>{order.room}</b>
-              </span>
-            )}
-            {order.guest_phone && (
-              <span className="clinic-phone">
-                <a
-                  href={'tel:' + order.guest_phone}
-                  aria-label={bippoT('اتصل بـ {0}', [order.number])}
-                >
-                  <Phone size={14} />
-                  <span dir="ltr">{order.guest_phone}</span>
-                </a>
-                <a
-                  href={whatsappLink(order.guest_phone)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={bippoT('واتساب {0}', [order.number])}
-                >
-                  <MessageCircle size={14} />
-                  {bippoT('واتساب')}
-                </a>
-              </span>
-            )}
             <time dateTime={order.created_at}>
               {new Date(order.created_at).toLocaleString(bippoLocale, {
                 day: '2-digit',
@@ -686,9 +486,7 @@ export default function Orders({ Share, workspace }) {
         <div className="merchant-order-actions">
           {order.status === 'cancelled' ? (
             <>
-              <span className="merchant-cancelled-label">
-                {order.guest_cancelled_at ? bippoT('لغاه المريض') : statuses.cancelled}
-              </span>
+              <span className="merchant-cancelled-label">{statuses.cancelled}</span>
               <button
                 type="button"
                 className="button outline small"
@@ -696,13 +494,13 @@ export default function Orders({ Share, workspace }) {
                 onClick={() => mark(order, 'preparing')}
               >
                 <RotateCcw size={15} />
-                {bippoT(activity.clinic ? 'رجّع للانتظار' : 'رجّع للتحضير')}
+                {bippoT('رجّع للتحضير')}
               </button>
             </>
           ) : order.status === 'collected' ? (
             <>
               <CheckCheck size={20} />
-              <span>{activity.clinic ? bippoT('دخل المريض') : laneLabels.collected}</span>
+              <span>{laneLabels.collected}</span>
             </>
           ) : (
             <>
@@ -731,11 +529,9 @@ export default function Orders({ Share, workspace }) {
                   disabled={busy || order.counter_pending}
                   onClick={() => mark(order, order.status === 'preparing' ? 'ready' : 'collected')}
                 >
-                  {activity.clinic
-                    ? bippoT(order.status === 'preparing' ? 'نادِ' : 'دخل المريض')
-                    : bippoT(
-                        order.status === 'preparing' ? 'جاهز' : service ? 'تسلّم' : 'تسلّم الطلب',
-                      )}
+                  {bippoT(
+                    order.status === 'preparing' ? 'جاهز' : service ? 'تسلّم' : 'تسلّم الطلب',
+                  )}
                   <Check size={15} />
                 </button>
               )}
@@ -748,29 +544,6 @@ export default function Orders({ Share, workspace }) {
                 >
                   <BellRing size={16} />
                   {bippoT('بيبيلو مرة تانية')}
-                </button>
-              )}
-              {activity.clinic && order.status === 'ready' && (
-                <button
-                  type="button"
-                  className="button outline small merchant-cancel-order"
-                  disabled={busy}
-                  onClick={() => mark(order, 'cancelled')}
-                >
-                  <UserX size={15} />
-                  {bippoT('ما جاش')}
-                </button>
-              )}
-              {activity.clinic && order.status === 'preparing' && (
-                <button
-                  type="button"
-                  className={'button outline small' + (order.priority ? ' clinic-priority-on' : '')}
-                  disabled={busy}
-                  aria-pressed={Boolean(order.priority)}
-                  onClick={() => togglePriority(order)}
-                >
-                  <Star size={15} />
-                  {bippoT(order.priority ? 'نحّي الأولوية' : 'أولوية')}
                 </button>
               )}
               {order.status === 'preparing' && (
@@ -933,7 +706,7 @@ export default function Orders({ Share, workspace }) {
             )}
           </p>
         )}
-        {tab === 'call' && !activity.clinic && (
+        {tab === 'call' && (
           <QuickCall
             calls={calledOrders(orders || [])}
             waiting={waitingOrders(orders || [])}
@@ -975,7 +748,7 @@ export default function Orders({ Share, workspace }) {
               </a>
             </div>
           ) : (
-            <Reports clinic={activity.clinic} initialPeriod={assistantReportPeriod} />
+            <Reports initialPeriod={assistantReportPeriod} />
           ))}
         {tab === 'billing' && managerActions && (
           <MerchantSubscription
@@ -989,7 +762,6 @@ export default function Orders({ Share, workspace }) {
             <MerchantAssistant
               key={shop?.shop_id || 'local'}
               shop={shop}
-              clinic={activity.clinic}
               insightsEnabled={!cloud || Boolean(workspaceData?.manager && hasFeature('reports'))}
               feedbackEnabled={tabs.some(([id]) => id === 'feedback')}
               canManage={Boolean(managerActions)}
@@ -1142,13 +914,9 @@ export default function Orders({ Share, workspace }) {
                   <button
                     type="button"
                     className="button outline small"
-                    onClick={() =>
-                      activity.clinic
-                        ? manageQueue('add')
-                        : document.getElementById('merchant-ticket-number')?.focus()
-                    }
+                    onClick={() => document.getElementById('merchant-ticket-number')?.focus()}
                   >
-                    {activity.clinic ? bippoT('أضف رقم دور') : numberLabel}
+                    {numberLabel}
                   </button>
                 </li>
               </ol>
@@ -1157,22 +925,8 @@ export default function Orders({ Share, workspace }) {
               {[
                 [laneLabels.preparing, groups.preparing.length, Clock],
                 [laneLabels.ready, groups.ready.length, Check],
-                [
-                  bippoT(activity.clinic ? 'اللي دخلوا' : 'تسلّم وبقى في السجل'),
-                  groups.collected.length,
-                  CheckCheck,
-                ],
-                [
-                  bippoT(
-                    activity.clinic
-                      ? 'متوسط الانتظار قبل النداء'
-                      : service
-                        ? 'متوسط مدة الخدمة'
-                        : 'متوسط التحضير',
-                  ),
-                  average,
-                  BarChart3,
-                ],
+                [bippoT('تسلّم وبقى في السجل'), groups.collected.length, CheckCheck],
+                [bippoT(service ? 'متوسط مدة الخدمة' : 'متوسط التحضير'), average, BarChart3],
               ].map(([label, value, Icon]) => (
                 <article key={label}>
                   <Icon size={17} />
@@ -1181,153 +935,48 @@ export default function Orders({ Share, workspace }) {
                 </article>
               ))}
             </div>
-            {activity.clinic ? (
-              <div className="merchant-entry panel">
-                <div className="clinic-calls">
-                  {rooms.length ? (
-                    rooms.map((room) => (
-                      <button
-                        key={room}
-                        className="button"
-                        type="button"
-                        disabled={busy || !groups.preparing.length}
-                        onClick={() => manageQueue('next', room)}
-                      >
-                        <BellRing size={18} />
-                        {bippoT('نادِ التالي لـ {0}', [room])}
-                      </button>
-                    ))
-                  ) : (
-                    <button
-                      className="button"
-                      type="button"
-                      disabled={busy || !groups.preparing.length}
-                      onClick={() => manageQueue('next')}
-                    >
-                      <BellRing size={18} />
-                      {bippoT('نادِ التالي')}
-                    </button>
-                  )}
-                  <button
-                    className={'button outline' + (paused ? ' clinic-paused' : '')}
-                    type="button"
-                    disabled={busy}
-                    aria-pressed={paused}
-                    onClick={togglePause}
-                  >
-                    {paused ? <CirclePlay size={18} /> : <CirclePause size={18} />}
-                    {paused ? bippoT('عاود افتح الأرقام') : bippoT('وقّف الأرقام')}
-                  </button>
-                </div>
-                {slots.length > 0 && (
-                  <p className="clinic-slots-note">
-                    {bippoT('أرقام محجوزة للي يحجزو من الدار، تخطاهم في الورق: {0}', [
-                      slots.join('، '),
-                    ])}
-                  </p>
-                )}
-                <div
-                  className="clinic-doctor"
-                  role="group"
-                  aria-label={bippoT('المرضى يشوفو حالة الطبيب في تليفوناتهم')}
-                >
-                  <span>{bippoT('المرضى يشوفو حالة الطبيب في تليفوناتهم')}</span>
-                  {[
-                    ['away', bippoT('الطبيب مازال ما وصلش')],
-                    ['arrived', bippoT('الطبيب وصل')],
-                    ['started', bippoT('بدا الفحص')],
-                  ].map(([status, label]) => (
-                    <button
-                      key={status}
-                      type="button"
-                      className={'button outline small' + (doctor?.status === status ? ' on' : '')}
-                      aria-pressed={doctor?.status === status}
-                      disabled={busy}
-                      onClick={() => changeDoctor(status)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                {paused && (
-                  <p className="clinic-paused-note" role="status">
-                    {bippoT('رمز QR موقف لليوم: المرضى الجدد ما ياخذوش رقم من التليفون.')}
-                  </p>
-                )}
-                <form className="clinic-add" onSubmit={addToQueue}>
-                  <label>
-                    {bippoT('اسم المريض (اختياري)')}
-                    <input
-                      maxLength={40}
-                      autoComplete="off"
-                      placeholder={bippoT('مثلًا أمينة')}
-                      value={patient.name}
-                      onChange={(e) => setPatient({ ...patient, name: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    {bippoT('التليفون (اختياري)')}
-                    <input
-                      type="tel"
-                      dir="ltr"
-                      inputMode="tel"
-                      maxLength={20}
-                      autoComplete="off"
-                      placeholder="0550 12 34 56"
-                      value={patient.phone}
-                      onChange={(e) => setPatient({ ...patient, phone: e.target.value })}
-                    />
-                  </label>
-                  <button className="button outline" disabled={busy}>
-                    <Plus size={18} />
-                    {bippoT('أضف رقم دور')}
-                  </button>
-                </form>
-              </div>
-            ) : (
-              <form className="merchant-entry panel" onSubmit={addOrder}>
-                <label>
-                  {numberLabel}
-                  <input
-                    id="merchant-ticket-number"
-                    placeholder={bippoT('مثلًا 104')}
-                    inputMode="numeric"
-                    maxLength={4}
-                    value={number}
-                    onChange={(e) => setNumber(e.target.value)}
-                    required
-                  />
-                </label>
-                <label className="merchant-guest-field">
-                  {bippoT('اسم الزبون (اختياري)')}
-                  <input
-                    id="merchant-guest-name"
-                    placeholder={bippoT('مثلًا كريم')}
-                    maxLength={40}
-                    autoComplete="off"
-                    value={guestName}
-                    onChange={(e) => setGuestName(e.target.value)}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="button outline merchant-auto-number"
-                  title={bippoT('الرقم التلقائي')}
-                  aria-label={bippoT('الرقم التلقائي')}
-                  onClick={() => {
-                    const next = nextOrderNumber(rows);
-                    if (next) setNumber(next);
-                    document.getElementById('merchant-ticket-number')?.focus();
-                  }}
-                >
-                  <Hash size={17} />
-                </button>
-                <button className="button" disabled={busy || !shop}>
-                  <Plus size={18} />
-                  {activity.foodService ? bippoT(' زيد الطلب') : bippoT(' زيد التيكي')}
-                </button>
-              </form>
-            )}
+            <form className="merchant-entry panel" onSubmit={addOrder}>
+              <label>
+                {numberLabel}
+                <input
+                  id="merchant-ticket-number"
+                  placeholder={bippoT('مثلًا 104')}
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={number}
+                  onChange={(e) => setNumber(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="merchant-guest-field">
+                {bippoT('اسم الزبون (اختياري)')}
+                <input
+                  id="merchant-guest-name"
+                  placeholder={bippoT('مثلًا كريم')}
+                  maxLength={40}
+                  autoComplete="off"
+                  value={guestName}
+                  onChange={(e) => setGuestName(e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="button outline merchant-auto-number"
+                title={bippoT('الرقم التلقائي')}
+                aria-label={bippoT('الرقم التلقائي')}
+                onClick={() => {
+                  const next = nextOrderNumber(rows);
+                  if (next) setNumber(next);
+                  document.getElementById('merchant-ticket-number')?.focus();
+                }}
+              >
+                <Hash size={17} />
+              </button>
+              <button className="button" disabled={busy || !shop}>
+                <Plus size={18} />
+                {activity.foodService ? bippoT(' زيد الطلب') : bippoT(' زيد التيكي')}
+              </button>
+            </form>
             <button
               type="button"
               className={'merchant-sound-toggle' + (staffSound ? ' enabled' : '')}

@@ -40,7 +40,7 @@ function trialShop() {
   }
 }
 
-// The public id printed on the trial's fixed QR codes (clinic, counter, invoice).
+// The public id printed on the trial's fixed QR codes (counter, invoice).
 const placeKey = 'bipilo-trial-place';
 export function trialPlaceId() {
   try {
@@ -55,18 +55,7 @@ export function trialPlaceId() {
   }
 }
 
-function pausedToday() {
-  try {
-    const day = localStorage.getItem('bipilo-demo-clinic-pause');
-    return (
-      day === new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(Date.now())
-    );
-  } catch {
-    return false;
-  }
-}
-
-// Tell the server what the fixed QR codes open: shop name, activity, mode, pause.
+// Tell the server what the fixed QR codes open: shop name, activity, mode.
 let placeSavedAt = 0;
 export async function saveTrialPlace(force = false) {
   const session = trialSession();
@@ -78,7 +67,6 @@ export async function saveTrialPlace(force = false) {
       session,
       place: trialPlaceId(),
       ...trialShop(),
-      paused: pausedToday(),
     });
     return true;
   } catch {

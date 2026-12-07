@@ -798,73 +798,6 @@
   flex: 1.4;
   min-width: 180px;
 }
-.clinic-add {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  flex: 1;
-}
-.clinic-add label {
-  display: grid;
-  gap: 5px;
-  flex: 1;
-  min-width: 150px;
-  font-size: 12px;
-}
-.clinic-place {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: #5f7366;
-}
-.clinic-place b {
-  font-size: 12px;
-  padding: 1px 7px;
-  border-radius: 20px;
-  background: #e9f1e6;
-  color: #2f5f45;
-}
-.clinic-phone {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-size: 12px;
-}
-.clinic-phone a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: #2f7d5b;
-}
-.clinic-calls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.clinic-priority {
-  background: #fff1d6 !important;
-  color: #8a5200 !important;
-}
-.clinic-priority-on {
-  border-color: #e9a23b;
-  color: #8a5200;
-}
-.clinic-paused {
-  border-color: #c9573f;
-  color: #a33b24;
-}
-.clinic-paused-note {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: 12px;
-  color: #a33b24;
-}
-.merchant-entry:has(.clinic-paused-note) {
-  flex-wrap: wrap;
-}
-
 /* ---- Phones: a short header and a bottom tab bar instead of the side menu ---- */
 .merchant-tabbar,
 .merchant-more {
@@ -992,34 +925,4 @@
   background: #fff4df;
   color: #7a5a1e;
   font-weight: 600;
-}
-.clinic-remote {
-  background: #e6f0fb !important;
-  color: #2a5b8a !important;
-}
-.clinic-doctor {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-}
-.clinic-doctor > span {
-  flex-basis: 100%;
-  font-size: 12px;
-  color: #5d6f66;
-}
-.clinic-doctor .button.on {
-  background: #0c3e38;
-  border-color: #0c3e38;
-  color: #fff;
-}
-.clinic-slots-note {
-  margin: 12px 0 0;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: #e6f0fb;
-  color: #2a5b8a;
-  font-size: 13px;
-  font-weight: 700;
 }

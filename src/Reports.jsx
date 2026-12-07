@@ -12,7 +12,7 @@ function rollingPeriod(days) {
   return { from: new Date(now - days * 86400000).toISOString(), to: new Date(now).toISOString() };
 }
 
-export default function Reports({ clinic = false, initialPeriod = null }) {
+export default function Reports({ initialPeriod = null }) {
   const [custom, setCustom] = useState({
       from: new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10),
       to: new Date().toISOString().slice(0, 10),
@@ -223,10 +223,7 @@ export default function Reports({ clinic = false, initialPeriod = null }) {
           <div className="report-metrics">
             {[
               [bippoT('الطلبات'), stats.total],
-              [
-                bippoT(clinic ? 'متوسط الانتظار قبل النداء' : 'متوسط التحضير'),
-                duration(stats.avg_prep_seconds),
-              ],
+              [bippoT('متوسط التحضير'), duration(stats.avg_prep_seconds)],
               [bippoT('وقت الاستلام بعد الجاهزية'), duration(stats.avg_wait_seconds)],
               [bippoT('وصل التنبيه'), '—'],
               [bippoT('متوسط التقييم'), '—'],
@@ -238,13 +235,7 @@ export default function Reports({ clinic = false, initialPeriod = null }) {
               </article>
             ))}
           </div>
-          <ReportCharts
-            report={report}
-            period={period}
-            zone={zone}
-            clinic={clinic}
-            insights={insights}
-          />
+          <ReportCharts report={report} period={period} zone={zone} insights={insights} />
           <p className="report-coverage">
             {bippoT(
               'أوقات الجاهزية والاستلام تتسجّل من بعد التحديث فقط. الطلبات القديمة اللي ما عندهاش هاذ الأوقات تبقى في السجل، وما تدخلش في متوسط التحضير والانتظار. ما نقدّروش نخمّنولها أوقات.',
@@ -283,13 +274,7 @@ export default function Reports({ clinic = false, initialPeriod = null }) {
                         <b>{o.number}</b>
                       </td>
                       <td>
-                        {clinic
-                          ? {
-                              preparing: bippoT('في الانتظار'),
-                              ready: bippoT('تم النداء'),
-                              collected: bippoT('دخل المريض'),
-                            }[o.status] || statuses[o.status]
-                          : statuses[o.status]}
+                        {statuses[o.status]}
                         {o.status === 'cancelled' && (
                           <button
                             type="button"
@@ -297,7 +282,7 @@ export default function Reports({ clinic = false, initialPeriod = null }) {
                             disabled={restoring}
                             onClick={() => restoreOrder(o)}
                           >
-                            {bippoT(clinic ? 'رجّع للانتظار' : 'رجّع للتحضير')}
+                            {bippoT('رجّع للتحضير')}
                           </button>
                         )}
                       </td>

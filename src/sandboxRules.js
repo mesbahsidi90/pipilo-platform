@@ -25,7 +25,6 @@ export function sandboxActive({ pathname, hash }, startedAt, now = Date.now()) {
 export const sampleShops = {
   cafe: { name: 'مقهى الياسمين', guests: ['سمير', 'أمينة', 'كريم', 'ياسين', 'سارة'] },
   restaurant: { name: 'مطعم البهجة', guests: ['نسيم', 'ليلى', 'وليد', 'هدى', 'رياض'] },
-  clinic: { name: 'عيادة الشفاء', guests: ['فاطمة', 'محمد', 'خديجة', 'عمر', 'نوال'] },
   laundry: { name: 'مصبنة النقاء', guests: ['زينب', 'علي', 'مريم', 'حمزة', 'إيمان'] },
   car_wash: { name: 'لافاج الأمل', guests: ['أنيس', 'بلال', 'سليم', 'منير', 'رضا'] },
   tailor: { name: 'خياطة الأناقة', guests: ['نادية', 'سعاد', 'جميلة', 'فريدة', 'وردة'] },
@@ -37,12 +36,11 @@ const minute = 60000;
 // for the reports. `random` is injectable for tests.
 export function sampleOrders(kind, now = Date.now(), random = Math.random) {
   const shop = sampleShops[kind] || sampleShops.cafe;
-  const clinic = kind === 'clinic';
   const rows = [];
   const add = (fields) =>
     rows.push({ id: crypto.randomUUID(), token: crypto.randomUUID(), ...fields });
   const iso = (time) => new Date(time).toISOString();
-  const first = clinic ? 1 : 40;
+  const first = 40;
   let number = first;
 
   for (let day = 6; day >= 0; day--) {
@@ -51,7 +49,7 @@ export function sampleOrders(kind, now = Date.now(), random = Math.random) {
     for (let i = 0; i < count; i++) {
       const created = now - day * 86400000 - (9 - i * 0.4) * 3600000 - random() * 20 * minute;
       if (created > now - 40 * minute) continue;
-      const ready = created + (clinic ? 12 : 4 + random() * 9) * minute;
+      const ready = created + (4 + random() * 9) * minute;
       const collected = ready + (1 + random() * 5) * minute;
       add({
         number: String(number++),
@@ -67,7 +65,6 @@ export function sampleOrders(kind, now = Date.now(), random = Math.random) {
       number: String(number++),
       status: i === 0 ? 'ready' : 'preparing',
       guest_name: guest,
-      guest_phone: clinic && i % 2 ? '05501234' + String(10 + i) : undefined,
       created_at: iso(now - (25 - i * 5) * minute),
       ready_at: i === 0 ? iso(now - 3 * minute) : undefined,
     });

@@ -4,12 +4,12 @@ import { t, ticketLink } from './i18n.js';
 import { trialRequest } from './trialSync';
 import './counter-ticket.css';
 
-// A fixed QR code of the /jarreb trial, scanned by any phone: a clinic gives a
-// number, a counter hands over the cashier's pending order, an invoice asks
-// for the number on the receipt. Then the trial ticket opens.
+// A fixed QR code of the /jarreb trial, scanned by any phone: a counter hands
+// over the cashier's pending order, an invoice asks for the number on the
+// receipt. Then the trial ticket opens.
 export default function TrialPlace({ place }) {
   const [info, setInfo] = useState(undefined);
-  const [state, setState] = useState('idle'); // idle | busy | waiting | taken | paused | error
+  const [state, setState] = useState('idle'); // idle | busy | waiting | taken | error
   const [number, setNumber] = useState('');
   const request = useRef(null);
   if (!request.current) {
@@ -35,9 +35,7 @@ export default function TrialPlace({ place }) {
     try {
       const result = await trialRequest(route, { place, request: request.current, ...extra });
       if (result.token) return open(result.token);
-      setState(
-        result.paused ? 'paused' : result.waiting ? 'waiting' : result.taken ? 'taken' : 'error',
-      );
+      setState(result.waiting ? 'waiting' : result.taken ? 'taken' : 'error');
     } catch {
       setState('error');
     }
@@ -50,7 +48,7 @@ export default function TrialPlace({ place }) {
         if (!alive) return;
         setInfo(value);
         // The counter QR hands over the waiting order straight away.
-        if (value.kind !== 'clinic' && value.tracking_mode === 'counter') void act('trial-claim');
+        if (value.tracking_mode === 'counter') void act('trial-claim');
       })
       .catch(() => alive && setInfo(null));
     return () => {
@@ -58,37 +56,15 @@ export default function TrialPlace({ place }) {
     };
   }, [place]);
 
-  const clinic = info?.kind === 'clinic';
-  const invoice = !clinic && info?.tracking_mode === 'invoice';
+  const invoice = info?.tracking_mode === 'invoice';
   const busy = state === 'busy';
   return (
     <main className="wrap counter-guest">
       <Brand linked={false} />
       <section className="panel">
-        <h1>{info?.name || t(clinic ? 'خذ رقم دور' : 'تابع طلبك')}</h1>
+        <h1>{info?.name || t('تابع طلبك')}</h1>
         {info === undefined && <p role="status">{t('جارٍ الاتصال…')}</p>}
         {info === null && <p>{t('انتهت هذي التجربة. اطلب من صاحب المحل تيكي جديد.')}</p>}
-        {info && clinic && (
-          <>
-            {info.paused || state === 'paused' ? (
-              <p role="status" className="queue-closed">
-                {t('الأرقام وقفت لليوم. توجّه للاستقبال.')}
-              </p>
-            ) : (
-              <>
-                <p>{t('خذ رقمك وفعّل التنبيه باش تعرف كي يجي دورك.')}</p>
-                <button
-                  className="button full"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => act('trial-join')}
-                >
-                  {t('خذ رقم دور')}
-                </button>
-              </>
-            )}
-          </>
-        )}
         {info && invoice && (
           <form
             onSubmit={(event) => {
@@ -112,7 +88,7 @@ export default function TrialPlace({ place }) {
             </button>
           </form>
         )}
-        {info && !clinic && !invoice && state !== 'waiting' && state !== 'error' && (
+        {info && !invoice && state !== 'waiting' && state !== 'error' && (
           <p role="status">{t('جارٍ الاتصال…')}</p>
         )}
         {state === 'waiting' && (

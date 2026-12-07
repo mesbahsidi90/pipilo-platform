@@ -4,7 +4,6 @@ import { announcementText, newlyReady, pickVoice, speakCalls } from '../src/anno
 
 test('announcement text per language and activity', () => {
   assert.equal(announcementText('57'), 'الطلب رقم 57، طلبك واجد.');
-  assert.equal(announcementText(12, { clinic: true }), 'الرقم 12، تفضّل للاستقبال.');
   assert.match(announcementText('57', { lang: 'fr' }), /^Commande numéro 57/);
 });
 

@@ -22,19 +22,18 @@ test('real pages end the trial', () => {
 test('sample data has a live board and a week of finished orders', () => {
   let seed = 1;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const rows = sampleOrders('clinic', now, random);
+  const rows = sampleOrders('cafe', now, random);
   const live = rows.filter((o) => ['preparing', 'ready'].includes(o.status));
   assert.equal(live.length, 5);
   assert.equal(live.filter((o) => o.status === 'ready').length, 1);
   assert.ok(live.every((o) => o.guest_name));
-  assert.ok(live.some((o) => o.guest_phone));
   const done = rows.filter((o) => o.status === 'collected');
   assert.ok(done.length > 40);
   assert.ok(done.every((o) => o.created_at < o.ready_at && o.ready_at < o.collected_at));
   assert.ok(rows.every((o) => Date.parse(o.created_at) < now));
   const today = rows.filter((o) => o.created_at.slice(0, 10) === '2026-11-19');
   assert.equal(new Set(today.map((o) => o.number)).size, today.length);
-  assert.ok(Math.max(...live.map((o) => Number(o.number))) < 20);
+  assert.ok(Math.min(...live.map((o) => Number(o.number))) >= 40);
   assert.equal(sampleOrders('unknown', now, random).length > 0, true);
 });
 

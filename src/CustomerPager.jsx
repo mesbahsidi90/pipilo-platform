@@ -21,20 +21,13 @@ export default function CustomerPager({
   children,
   extra,
   loyalty = null,
-  room = null,
   onGame,
 }) {
   const lang = previewLanguage || language;
   const bippoT = (text) => translate(text, lang);
-  const clinic = branding?.kind === 'clinic';
   const copy = activityCopy(branding?.kind);
   const pickup = branding?.pickup_message;
-  const pickupMessage =
-    clinic && room
-      ? bippoT('توجّه لـ {0}.').replace('{0}', room)
-      : clinic || !pickup || defaultPickups.has(pickup)
-        ? bippoT(copy.pickup)
-        : pickup;
+  const pickupMessage = !pickup || defaultPickups.has(pickup) ? bippoT(copy.pickup) : pickup;
   const calling = status === 'ready' && !acknowledged,
     finished = status === 'collected';
   const title = loading
@@ -58,7 +51,7 @@ export default function CustomerPager({
     typeof background === 'string' &&
     background.length <= 180000 &&
     /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(background);
-  const waitingGame = !clinic && number && status === 'preparing' && !error && theme.game !== false;
+  const waitingGame = number && status === 'preparing' && !error && theme.game !== false;
   const Link = preview ? 'span' : 'a';
   const linkProps = (href) =>
     preview ? {} : { href, target: '_blank', rel: 'noopener noreferrer' };

@@ -113,9 +113,8 @@ export const gameThemes = {
   },
 };
 
-// Which game a shop's customers see (clinics have none).
+// Which game a shop's customers see.
 export function gameFor(kind) {
-  if (kind === 'clinic') return null;
   if (kind === 'cafe' || !kind) return 'coffee';
   if (food(kind)) return 'sandwich';
   if (kind === 'laundry') return 'laundry';

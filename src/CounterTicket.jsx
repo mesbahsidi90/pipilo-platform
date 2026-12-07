@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import Brand from './Brand';
-import { clinicRoute } from './ClinicQueue';
 import { language, t, ticketLink, translate } from './i18n.js';
 import { BellRing } from 'lucide-react';
 import {
@@ -17,16 +16,12 @@ import './counter-ticket.css';
 import { sandbox } from './store';
 import { trialPlaceId } from './trialSync';
 
-export function CounterPoster({ shop, clinic = false, enabled = true }) {
+export function CounterPoster({ shop, enabled = true }) {
   const preview = useRef(null);
-  const invoice = !clinic && shop.tracking_mode === 'invoice';
-  const route = clinic ? clinicRoute : invoice ? invoiceRoute : counterRoute;
+  const invoice = shop.tracking_mode === 'invoice';
+  const route = invoice ? invoiceRoute : counterRoute;
   // In the trial, any phone reaches the trial's server copy.
-  const url = ticketLink(
-    sandbox
-      ? 'trial-place/' + trialPlaceId()
-      : route(shop.shop_id, clinic ? shop.reception_key : undefined),
-  );
+  const url = ticketLink(sandbox ? 'trial-place/' + trialPlaceId() : route(shop.shop_id));
   function downloadCode() {
     const svg = preview.current?.querySelector('svg');
     if (!svg) return;
@@ -43,7 +38,7 @@ export function CounterPoster({ shop, clinic = false, enabled = true }) {
     (shop.display_style?.theme === 'custom' && shop.display_style.palette?.latest) || '#0c3e38';
   const other = language === 'fr' ? 'ar' : 'fr';
   const title = 'سكاني الـ QR';
-  const promise = clinic ? 'وكي يجي دورك، نبيبيولك!' : 'وكي توجد لاكوموند، نبيبيولك!';
+  const promise = 'وكي توجد لاكوموند، نبيبيولك!';
   const poster = (
     <article className="counter-poster" style={{ '--poster-ink': ink }}>
       <header className="counter-poster-top">

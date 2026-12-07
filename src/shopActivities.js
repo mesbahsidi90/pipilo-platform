@@ -7,7 +7,6 @@ export const shopTypes = {
   laundry: t('مغسلة ملابس'),
   car_wash: t('مغسلة سيارات'),
   tailor: t('خياط'),
-  clinic: t('عيادة أو مركز'),
   other: t('نشاط آخر'),
 };
 
@@ -19,11 +18,10 @@ export function shopActivity(kind) {
   return {
     label: shopTypes[key],
     foodService,
-    clinic: key === 'clinic',
     // Menu and phone ordering only make sense where food is sold
     // («نشاط آخر» keeps them, it may be a bakery or a shop with a catalogue).
     menu: foodService || key === 'other',
-    loyalty: key !== 'clinic',
+    loyalty: true,
     trackingMode: foodService ? 'order' : 'counter',
   };
 }

@@ -175,9 +175,8 @@ export function claimLocalCounterTicket(requestKey) {
   );
   return pending.token;
 }
-export async function transition(order, status, { clinic = false } = {}) {
-  if (!validTransition(order.status, status, { clinic }))
-    throw new Error(bippoT('تغيير الحالة غير مسموح'));
+export async function transition(order, status) {
+  if (!validTransition(order.status, status)) throw new Error(bippoT('تغيير الحالة غير مسموح'));
   if (!cloud) {
     const rows = read();
     const current = rows.find((o) => o.id === order.id);
@@ -241,10 +240,9 @@ export async function display(token) {
   if (!cloud)
     return read()
       .filter(active)
-      .map(({ number, status, room, ready_at, recalled_at }) => ({
+      .map(({ number, status, ready_at, recalled_at }) => ({
         number,
         status,
-        room: status === 'ready' ? room || null : null,
         // A re-call shows as a new call on the screen.
         ready_at:
           status === 'ready' ? [ready_at, recalled_at].filter(Boolean).sort().at(-1) || null : null,

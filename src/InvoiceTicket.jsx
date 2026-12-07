@@ -11,8 +11,7 @@ import './counter-ticket.css';
 async function invoiceTicket(branch, orderNumber = null, requestKey = null) {
   if (!cloud) {
     const shop = await getSettings();
-    if (branch !== 'local' || shop.kind === 'clinic' || shop.tracking_mode !== 'invoice')
-      return null;
+    if (branch !== 'local' || shop.tracking_mode !== 'invoice') return null;
     if (orderNumber === null) return { name: shop.name };
     const order = await createOrder(orderNumber, { invoiceRequestKey: requestKey });
     return order || { error: 'duplicate' };

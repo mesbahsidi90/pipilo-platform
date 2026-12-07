@@ -4,7 +4,6 @@ import { shopActivity } from './shopActivities';
 import { cleanCustomerOptions, themeKey } from './customerThemes';
 import { toneKey } from './alertTones';
 import { reviewUrl } from './guestExperience';
-import { parseRooms, parseSlots } from './clinicRules';
 const key = 'bippo-shop-settings';
 export const defaults = {
   name: bippoT('محلي'),
@@ -30,10 +29,6 @@ export const defaults = {
   menu_currency: 'DZD',
   ordering_enabled: false,
   ordering_modes: ['pickup'],
-  clinic_rooms: [],
-  remote_quota: 0,
-  remote_opens_hour: 7,
-  reserved_slots: [],
   display_language: 'ar',
   display_style: {},
 };
@@ -130,15 +125,6 @@ export async function saveSettings(value) {
     }),
     ...(Array.isArray(value.ordering_modes) && {
       ordering_modes: ['pickup', 'table', 'car'].filter((m) => value.ordering_modes.includes(m)),
-    }),
-    ...(value.kind === 'clinic' && {
-      clinic_rooms: parseRooms(value.rooms_text ?? (value.clinic_rooms || []).join(',')),
-      remote_quota: Math.min(200, Math.max(0, Math.round(Number(value.remote_quota) || 0))),
-      reserved_slots: parseSlots(value.slots_text ?? (value.reserved_slots || []).join(',')),
-      remote_opens_hour: Math.min(
-        23,
-        Math.max(0, Math.round(Number(value.remote_opens_hour) || 0)),
-      ),
     }),
     waiting_mode: value.waiting_mode,
     tracking_mode: ['counter', 'invoice'].includes(value.tracking_mode)

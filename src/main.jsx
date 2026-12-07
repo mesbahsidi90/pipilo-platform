@@ -52,7 +52,6 @@ const ResetPassword = lazy(() => import('./ResetPassword'));
 const Admin = lazy(() => import('./Admin'));
 import { ticketBranding } from './shopSettings';
 import WaitingBoard from './WaitingBoard';
-import ClinicQueue, { QueuePlace } from './ClinicQueue';
 import { captureVisit } from './signupSource';
 const Orders = lazy(() => import('./Orders'));
 import OrderAlerts from './OrderAlerts';
@@ -107,7 +106,6 @@ const homeTitle =
     ? 'Bipilo | Gestion des files et appel des clients'
     : 'Bipilo | تنظيم الطابور ونداء الزبائن';
 const routeTitles = {
-  queue: bippoT('خذ رقم دور'),
   account: bippoT('الحساب'),
   admin: bippoT('إدارة المنصة'),
   invoice: bippoT('تتبّع الطلب'),
@@ -156,8 +154,6 @@ function App() {
     <TrialCustomer key={token} token={token} />
   ) : page === 'trial-place' ? (
     <TrialPlace key={token} place={token} />
-  ) : page === 'queue' ? (
-    <ClinicQueue key={token} branch={token} />
   ) : page === 'invoice' ? (
     <InvoiceTicket key={token} branch={token} />
   ) : page === 'menu' ? (
@@ -399,7 +395,7 @@ function Share({ order, close }) {
   useEffect(() => {
     if (sandbox) void import('./trialSync').then((m) => m.mirrorTrialOrder(order));
   }, [order.token]);
-  const fixed = branding?.kind !== 'clinic' && branding?.tracking_mode === 'counter';
+  const fixed = branding?.tracking_mode === 'counter';
   const counterUrl =
     fixed && order.counter_pending
       ? link(sandbox ? 'trial-place/' + trialPlaceId() : counterRoute(branding.shop_id))
@@ -665,14 +661,12 @@ function Customer({ token }) {
       branding={branding}
       number={o?.number}
       status={o?.status}
-      room={o?.room}
       onGame={() => void report('game')}
       acknowledged={(ack || Boolean(o?.coming_at)) && !again}
       loading={!o && !last && !error}
       error={error || (!o && last ? bippoT('راجع موظف المحل باش يعطيك رابط الطلب.') : '')}
       loyalty={
         <>
-          <QueuePlace queue={o?.queue} ticket={token} />
           <OnlineOrderSummary online={o?.online} status={o?.status} />
           <LoyaltyCard card={card} />
           {hasMenu && (

@@ -16,19 +16,6 @@ const food = {
 
 const copies = {
   food,
-  clinic: {
-    ...food,
-    loading: 'نوجدو دورك…',
-    waiting: 'راك في الانتظار',
-    waitingNote: 'ننبّهوك كي يجي دورك.',
-    calling: 'جا دورك!',
-    ready: 'جا دورك!',
-    pickup: 'توجّه للاستقبال.',
-    finished: 'انتهى دورك',
-    cancelled: 'دورك تلغى',
-    cancelledNote: 'إذا مازلت هنا، توجّه للاستقبال باش يرجّعوك للانتظار.',
-    number: 'رقم الدور',
-  },
   laundry: {
     ...food,
     loading: 'نوجدو تيكيك…',

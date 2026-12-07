@@ -18,8 +18,6 @@ test('reads what the owner asks, in dialect, Arabic or French', () => {
   assert.equal(readQuestion('زيد خدّام').intent, 'staff');
   assert.equal(readQuestion('Ajouter un employé').intent, 'staff');
   assert.equal(readQuestion('حط رابط قوقل').intent, 'google');
-  assert.equal(readQuestion('وقّف الأرقام').intent, 'pause');
-  assert.equal(readQuestion('عاود افتح الأرقام').intent, 'resume');
   assert.equal(readQuestion('blabla').intent, null);
   assert.equal(readQuestion('   ').intent, null);
 });
@@ -41,9 +39,8 @@ test('switching a feature on or off names the feature and the direction', () => 
     feature: 'menu',
     on: false,
   });
-  // Building the menu is not switching it on, and the queue pause is its own action.
+  // Building the menu is not switching it on.
   assert.equal(readQuestion('ركّب المنيو').intent, 'menu_text');
-  assert.equal(readQuestion('وقّف الأرقام').intent, 'pause');
 });
 
 test('today is compared with the same hours of yesterday and last week', () => {

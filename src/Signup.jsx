@@ -23,10 +23,8 @@ export default function Signup({ initialKind = 'cafe' }) {
     [method, setMethod] = useState('whatsapp');
   const activity = shopActivity(kind);
   const flexible = activity.foodService || kind === 'other';
-  const waiting = activity.clinic ? 'onsite' : waitChoice || (flexible ? 'onsite' : 'return');
-  const tracking = activity.clinic
-    ? 'counter'
-    : qrChoice || (waiting === 'return' ? 'counter' : activity.trackingMode);
+  const waiting = waitChoice || (flexible ? 'onsite' : 'return');
+  const tracking = qrChoice || (waiting === 'return' ? 'counter' : activity.trackingMode);
 
   const [heardFrom, setHeardFrom] = useState(() => guessAnswer(savedVisit()));
 
@@ -169,27 +167,21 @@ export default function Signup({ initialKind = 'cafe' }) {
               value="counter"
               selected={tracking}
               Icon={Printer}
-              title={bippoT(activity.clinic ? 'QR ثابت عند الاستقبال' : 'QR مطبوع وثابت')}
-              description={
-                activity.clinic
-                  ? bippoT('يمسح الكود وياخذ رقم دور جديد.')
-                  : bippoT('يمسح QR بعد تسجيل طلبه ويفتح المتابعة مباشرة.')
-              }
+              title={bippoT('QR مطبوع وثابت')}
+              description={bippoT('يمسح QR بعد تسجيل طلبه ويفتح المتابعة مباشرة.')}
               onSelect={() => setQrChoice('counter')}
             />
-            {!activity.clinic && (
-              <SetupOption
-                name="tracking"
-                value="order"
-                selected={tracking}
-                Icon={Tablet}
-                title={bippoT('QR لكل تيكي')}
-                description={bippoT(
-                  'يمسح الكود من شاشة الزبون ولا من التيكي المطبوع ويفتح طلبو مباشرة.',
-                )}
-                onSelect={() => setQrChoice('order')}
-              />
-            )}
+            <SetupOption
+              name="tracking"
+              value="order"
+              selected={tracking}
+              Icon={Tablet}
+              title={bippoT('QR لكل تيكي')}
+              description={bippoT(
+                'يمسح الكود من شاشة الزبون ولا من التيكي المطبوع ويفتح طلبو مباشرة.',
+              )}
+              onSelect={() => setQrChoice('order')}
+            />
           </div>
         </fieldset>
         <label>

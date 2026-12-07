@@ -39,18 +39,6 @@ test('cafés: calls older than 10 minutes and beyond 6 leave the screen', () => 
   assert.equal(view.hidden, 2);
 });
 
-test('clinics keep their last 4 calls whatever their age', () => {
-  const view = boardView(
-    [ready('1', 60), ready('2', 50), ready('3', 40), ready('4', 30), ready('5', 20)],
-    { clinic: true, now },
-  );
-  assert.equal(view.latest.number, '5');
-  assert.deepEqual(
-    view.recent.map((o) => o.number),
-    ['4', '3', '2'],
-  );
-});
-
 test('an empty screen has no latest call', () => {
   assert.equal(boardView([], { now }).latest, null);
 });

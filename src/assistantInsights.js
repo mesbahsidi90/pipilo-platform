@@ -25,11 +25,6 @@ const offWords = /وقف|طفي|سكر|حبس|بطل|نحي|desactiv|eteind|arre
 
 // Order matters: specific actions before general topics.
 const intents = [
-  [
-    'pause',
-    /(وقف|حبس|سكر|اغلق).{0,12}(الارقام|الدور|الطابور|التيكيات)|arreter les tickets|fermer la file/,
-  ],
-  ['resume', /(افتح|عاود|رجع).{0,12}(الارقام|الدور|الطابور)|rouvrir/],
   ['staff', /موظف|خدام|عامل|سرفور|كاسيي|employ|equipe|serveur|staff/],
   ['menu_text', /(ركب|زيد|دير|اكتب|ajout|cree|creer).{0,12}(منيو|قائمه|اصناف|menu|carte|plats)/],
   ['loyalty_setup', /(شغل|فعل|ضبط|بدل|active|regl).{0,12}(بطاقه|ولاء|fidelit)|carte de fidelit/],

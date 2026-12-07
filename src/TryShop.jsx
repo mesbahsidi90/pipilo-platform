@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-  ArrowLeft,
-  Car,
-  Coffee,
-  Scissors,
-  Shirt,
-  Stethoscope,
-  UtensilsCrossed,
-} from 'lucide-react';
+import { ArrowLeft, Car, Coffee, Scissors, Shirt, UtensilsCrossed } from 'lucide-react';
 import { t } from './i18n.js';
 import Brand from './Brand';
 import { shopActivity, shopTypes } from './shopActivities';
@@ -17,7 +9,6 @@ import './try-shop.css';
 const choices = [
   ['cafe', Coffee],
   ['restaurant', UtensilsCrossed],
-  ['clinic', Stethoscope],
   ['laundry', Shirt],
   ['car_wash', Car],
   ['tailor', Scissors],
@@ -44,7 +35,7 @@ function start(kind) {
         city: t('الجزائر العاصمة'),
         kind,
         tracking_mode: activity.trackingMode,
-        waiting_mode: activity.clinic || activity.foodService ? 'onsite' : 'return',
+        waiting_mode: activity.foodService ? 'onsite' : 'return',
       }),
     );
     localStorage.setItem('nawba-demo-v1', JSON.stringify(sampleOrders(kind)));

@@ -174,7 +174,7 @@ function AlertMethods({ alerts }) {
   );
 }
 
-export default function ReportCharts({ report, period, zone, clinic, insights }) {
+export default function ReportCharts({ report, period, zone, insights }) {
   const maxPrep = Math.max(1, ...report.prepByHour);
   return (
     <div className="analytics-charts">
@@ -192,7 +192,7 @@ export default function ReportCharts({ report, period, zone, clinic, insights })
       </article>
       <div className="analytics-pair">
         <article className="panel">
-          <h3>{t(clinic ? 'وقت الانتظار حسب الساعة' : 'وقت التحضير حسب الساعة')}</h3>
+          <h3>{t('وقت التحضير حسب الساعة')}</h3>
           <div className="analytics-hourly" dir="ltr">
             {report.prepByHour.map((seconds, hour) => (
               <div key={hour} title={hour + ':00 · ' + duration(seconds)}>

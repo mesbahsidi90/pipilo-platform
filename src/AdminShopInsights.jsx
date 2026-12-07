@@ -87,7 +87,6 @@ function exportCsv(shops, days) {
     'cancelled',
     'from_invoice',
     'from_counter',
-    'from_clinic',
     'from_online',
     'from_pos',
     'last_order_at',
@@ -108,7 +107,6 @@ function ShopCard({ shop }) {
   const sources = [
     ['from_invoice', 'كود الفاتورة'],
     ['from_counter', 'كود الكونتوار'],
-    ['from_clinic', 'كود العيادة'],
     ['from_online', 'طلب أونلاين'],
     ['from_pos', 'الكاشير (POS)'],
   ].filter(([key]) => Number(shop[key]) > 0);

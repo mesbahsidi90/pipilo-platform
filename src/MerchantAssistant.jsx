@@ -19,7 +19,6 @@ import { LOYALTY_GOALS } from './loyaltyRules';
 import { reviewUrl } from './guestExperience';
 import { addItem, addSection } from './menu';
 import { workspaceAction } from './MerchantTeam';
-import { setQueuePaused } from './ClinicQueue';
 import { cloud } from './store';
 import './merchant-assistant.css';
 
@@ -66,7 +65,6 @@ export default function MerchantAssistant({
   shop,
   insightsEnabled,
   feedbackEnabled,
-  clinic,
   navigate,
   canManage = true,
   paid = true,
@@ -126,17 +124,13 @@ export default function MerchantAssistant({
       const s = todaySummary(rows);
       const lines = [
         [
-          t(clinic ? 'المرضى اليوم' : 'التيكيات اليوم'),
+          t('التيكيات اليوم'),
           String(s.today.count),
           compareText(s.today.count, s.yesterday.count, 'البارح في نفس الوقت'),
         ],
-        [t(clinic ? 'يستنّاو دروك' : 'يتحضّرو دروك'), String(s.waiting)],
-        ...(s.ready
-          ? [[t(clinic ? 'تنادو وما دخلوش' : 'واجدين وما تسلّموش'), String(s.ready)]]
-          : []),
-        ...(s.today.avgPrep != null
-          ? [[t(clinic ? 'متوسط الانتظار قبل النداء' : 'متوسط التحضير'), duration(s.today.avgPrep)]]
-          : []),
+        [t('يتحضّرو دروك'), String(s.waiting)],
+        ...(s.ready ? [[t('واجدين وما تسلّموش'), String(s.ready)]] : []),
+        ...(s.today.avgPrep != null ? [[t('متوسط التحضير'), duration(s.today.avgPrep)]] : []),
         ...(s.peak
           ? [
               [
@@ -182,12 +176,7 @@ export default function MerchantAssistant({
             ]
           : []),
         ...(report.totals.avg_prep_seconds != null
-          ? [
-              [
-                t(clinic ? 'متوسط الانتظار قبل النداء' : 'متوسط التحضير'),
-                duration(report.totals.avg_prep_seconds),
-              ],
-            ]
+          ? [[t('متوسط التحضير'), duration(report.totals.avg_prep_seconds)]]
           : []),
       ];
       return {
@@ -247,9 +236,8 @@ export default function MerchantAssistant({
     }
     if (intent === 'qr')
       return {
-        text: clinic
-          ? t('افتح «الفروع والأكواد» واطبع ملصق الاستقبال. المريض يسكانيه ياخذ رقم دور.')
-          : settings?.tracking_mode === 'counter'
+        text:
+          settings?.tracking_mode === 'counter'
             ? t(
                 'افتح «الفروع والأكواد» واطبع ملصق الكونتوار. سجّل طلب، خليه يسكاني، ومن بعد زيد اللي بعدو.',
               )
@@ -260,7 +248,7 @@ export default function MerchantAssistant({
       };
 
     // Everything below changes the shop: owners and managers only.
-    const actions = ['toggle', 'menu_text', 'staff', 'google', 'pause', 'resume', 'loyalty_setup'];
+    const actions = ['toggle', 'menu_text', 'staff', 'google', 'loyalty_setup'];
     if (actions.includes(intent) && !canManage)
       return { text: t('هذا التبديل يديرو صاحب المحل ولا المسيّر.') };
     if (intent === 'loyalty_setup')
@@ -301,13 +289,6 @@ export default function MerchantAssistant({
     }
     if (intent === 'google')
       return { text: t('الصق رابط تقييم محلك في Google:'), card: { type: 'google' } };
-    if (intent === 'pause' || intent === 'resume') {
-      if (!clinic) return { text: t('توقيف الأرقام خاص بالعيادات.') };
-      return {
-        text: t(intent === 'pause' ? 'نوقّف أرقام QR لليوم؟' : 'نعاود نفتح أرقام QR؟'),
-        card: { type: 'pause', on: intent === 'pause' },
-      };
-    }
     return {
       text: t('ما فهمتش مليح. هذا واش نقدر نديرلك:'),
       suggest: true,
@@ -350,7 +331,6 @@ export default function MerchantAssistant({
         ]
       : []),
     ...(canManage ? [{ label: t('زيد خدّام'), parsed: { intent: 'staff' } }] : []),
-    ...(canManage && clinic ? [{ label: t('وقّف الأرقام'), parsed: { intent: 'pause' } }] : []),
     ...(insightsEnabled ? [{ label: t('ساعات الزحمة'), parsed: { intent: 'peak' } }] : []),
     ...(feedbackEnabled ? [{ label: t('ملاحظات الزبائن'), parsed: { intent: 'feedback' } }] : []),
     ...(canManage && !settings?.google_review_url
@@ -735,30 +715,5 @@ function ActionCard({ card, settings, saveShop, navigate, shopId }) {
       </form>
     );
 
-  if (card.type === 'pause')
-    return (
-      <div className="assistant-card">
-        {!done && (
-          <button
-            type="button"
-            className="button small"
-            disabled={busy}
-            onClick={() =>
-              run(
-                () => setQueuePaused(card.on),
-                t(
-                  card.on
-                    ? 'وقّفنا الأرقام لليوم ✓ اللي عندهم رقم يكمّلو.'
-                    : 'رمز QR رجع يعطي أرقام ✓',
-                ),
-              )
-            }
-          >
-            {t(card.on ? 'وقّف الأرقام' : 'عاود افتح الأرقام')}
-          </button>
-        )}
-        {result}
-      </div>
-    );
   return null;
 }

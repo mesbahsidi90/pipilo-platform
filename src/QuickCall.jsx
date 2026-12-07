@@ -38,7 +38,7 @@ export default function QuickCall({
       clearInterval(timer);
     };
   }, []);
-  const screenLink = token ? waitingDisplayLink(token, venue, venue, false, true, code) : null;
+  const screenLink = token ? waitingDisplayLink(token, venue, venue, true, code) : null;
   const input = useRef(null);
   useEffect(() => {
     input.current?.focus();

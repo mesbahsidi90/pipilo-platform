@@ -387,7 +387,7 @@ export default function MerchantFeatures({ features = null, onOpen, onSaved }) {
 
       <FeatureCard
         icon={MessageSquareText}
-        title={bippoT(activity.clinic ? 'ملاحظات خاصة بعد الزيارة' : 'ملاحظات خاصة بعد الاستلام')}
+        title={bippoT('ملاحظات خاصة بعد الاستلام')}
         pro={lockedFor('feedback')}
         status={
           <Status
@@ -397,22 +397,14 @@ export default function MerchantFeatures({ features = null, onOpen, onSaved }) {
         }
         control={
           <Switch
-            label={bippoT(
-              activity.clinic ? 'ملاحظات خاصة بعد الزيارة' : 'ملاحظات خاصة بعد الاستلام',
-            )}
+            label={bippoT('ملاحظات خاصة بعد الاستلام')}
             checked={Boolean(settings.private_feedback_enabled)}
             disabled={lockedFor('feedback') || busy === 'feedback'}
             onChange={(on) => save('feedback', { private_feedback_enabled: on })}
           />
         }
       >
-        <p>
-          {bippoT(
-            activity.clinic
-              ? 'المريض يكتبلك ملاحظة بعد الزيارة، توصلك وحدك في «ملاحظات الزبائن».'
-              : 'الزبون يكتبلك ملاحظة بعد الاستلام، توصلك وحدك في «ملاحظات الزبائن».',
-          )}
-        </p>
+        <p>{bippoT('الزبون يكتبلك ملاحظة بعد الاستلام، توصلك وحدك في «ملاحظات الزبائن».')}</p>
         {upgradeFor('feedback') && <div className="feature-actions">{upgradeFor('feedback')}</div>}
       </FeatureCard>
 
@@ -421,13 +413,7 @@ export default function MerchantFeatures({ features = null, onOpen, onSaved }) {
         title={bippoT('التقييم بالنجوم')}
         status={<Status on label={bippoT('مفعّل دائمًا')} />}
       >
-        <p>
-          {bippoT(
-            activity.clinic
-              ? 'بعد الزيارة المريض يقيّم الخدمة من 1 إلى 5، والمتوسط يبان في التحليلات.'
-              : 'بعد الاستلام الزبون يقيّم الخدمة من 1 إلى 5، والمتوسط يبان في التحليلات.',
-          )}
-        </p>
+        <p>{bippoT('بعد الاستلام الزبون يقيّم الخدمة من 1 إلى 5، والمتوسط يبان في التحليلات.')}</p>
         <div className="feature-actions">
           <button
             type="button"
@@ -444,13 +430,7 @@ export default function MerchantFeatures({ features = null, onOpen, onSaved }) {
         title={bippoT('تقييمات Google')}
         status={<Status on={Boolean(review)} label={review ? bippoT('مفعّل') : bippoT('فاضي')} />}
       >
-        <p>
-          {bippoT(
-            activity.clinic
-              ? 'بعد الزيارة نعرضو على كل مريض رابط تقييم عيادتك في Google.'
-              : 'بعد الاستلام نعرضو على كل زبون رابط تقييم محلك في Google.',
-          )}
-        </p>
+        <p>{bippoT('بعد الاستلام نعرضو على كل زبون رابط تقييم محلك في Google.')}</p>
         <div className="feature-actions">
           <button
             type="button"

@@ -73,21 +73,13 @@ export function shortWaitingLink(code) {
   return code ? new URL('/s/' + code, location.origin).href : null;
 }
 
-export function waitingDisplayLink(
-  token,
-  venue,
-  branch,
-  clinic,
-  calls = false,
-  code = null,
-  lang = null,
-) {
+export function waitingDisplayLink(token, venue, branch, calls = false, code = null, lang = null) {
   // The short address takes its language from the server (the branch's setting).
-  if (calls && !clinic && code) return shortScreenLink(code);
+  if (calls && code) return shortScreenLink(code);
   // «شاشة النداء» on a real branch opens /tv.html: a plain page that old TV
   // browsers can run (the main site needs a recent browser). The trial keeps
   // the in-app screen, which reads this browser's own orders.
-  if (calls && !clinic && token !== 'local') {
+  if (calls && token !== 'local') {
     const tv = new URL('/tv.html', location.origin);
     tv.searchParams.set('t', token);
     tv.searchParams.set('lang', lang || new URL(ticketLink('x')).searchParams.get('lang') || 'ar');
@@ -97,7 +89,6 @@ export function waitingDisplayLink(
   }
   const url = new URL(ticketLink('display/' + token));
   if (lang) url.searchParams.set('lang', lang);
-  if (clinic) url.searchParams.set('queue', '1');
   // «شاشة النداء»: only the called numbers, for shops using «نداء سريع».
   if (calls) url.searchParams.set('calls', '1');
   if (venue) url.searchParams.set('venue', venue);
@@ -133,7 +124,6 @@ function WaitingScreen({
   canManage,
   venue,
   branch,
-  clinic,
   language = 'ar',
   onLanguage,
   screenStyle,
@@ -144,12 +134,11 @@ function WaitingScreen({
   const [langBusy, setLangBusy] = useState(false);
   // With a short code, the waiting screen's link is the short address.
   const link = token
-    ? shortWaitingLink(code) || waitingDisplayLink(token, venue, branch, clinic, false, null, lang)
+    ? shortWaitingLink(code) || waitingDisplayLink(token, venue, branch, false, null, lang)
     : null;
   const screenAddress = code ? shortWaitingLink(code).replace(/^https?:\/\//, '') : null;
-  const callsLink =
-    token && !clinic ? waitingDisplayLink(token, venue, branch, false, true, code, lang) : null;
-  const tvAddress = !clinic && code ? shortScreenLink(code).replace(/^https?:\/\//, '') : null;
+  const callsLink = token ? waitingDisplayLink(token, venue, branch, true, code, lang) : null;
+  const tvAddress = code ? shortScreenLink(code).replace(/^https?:\/\//, '') : null;
   const [busy, setBusy] = useState(false);
 
   async function changeLanguage(next) {
@@ -245,12 +234,11 @@ function WaitingScreen({
 }
 
 function BranchTools({ shop, canManage, onSaved, foodService, venue }) {
-  const clinic = shop.kind === 'clinic';
   const fixed = ['counter', 'invoice'].includes(shop.tracking_mode);
   const customer = screenLink('customer-screen', shop.shop_id);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsSummary = useRef(null);
-  const posterEnabled = clinic || fixed;
+  const posterEnabled = fixed;
   return (
     <div className="branch-tools">
       <header>
@@ -263,7 +251,7 @@ function BranchTools({ shop, canManage, onSaved, foodService, venue }) {
             <Printer size={19} />
             {t('الكود المطبوع')}
           </h3>
-          <CounterPoster shop={shop} clinic={clinic} enabled={posterEnabled} />
+          <CounterPoster shop={shop} enabled={posterEnabled} />
           {!posterEnabled && (
             <>
               <p>{t('معاينة فقط. فعّل QR ثابت في إعدادات الفرع باش تقدر تطبعه وتستعمله.')}</p>
@@ -282,19 +270,17 @@ function BranchTools({ shop, canManage, onSaved, foodService, venue }) {
             </>
           )}
         </article>
-        {!clinic && (
-          <article className="branch-code-card">
-            <h3>
-              <Tablet size={19} />
-              {t('شاشة الزبون (تابلت)')}
-            </h3>
-            <p>{t('امسح هذا الرمز بالتابلت باش تفتح شاشة مشاركة الأكواد.')}</p>
-            <div className="branch-screen-qr">
-              <QRCodeSVG value={customer} size={126} marginSize={4} />
-            </div>
-            <ScreenActions key={customer} link={customer} />
-          </article>
-        )}
+        <article className="branch-code-card">
+          <h3>
+            <Tablet size={19} />
+            {t('شاشة الزبون (تابلت)')}
+          </h3>
+          <p>{t('امسح هذا الرمز بالتابلت باش تفتح شاشة مشاركة الأكواد.')}</p>
+          <div className="branch-screen-qr">
+            <QRCodeSVG value={customer} size={126} marginSize={4} />
+          </div>
+          <ScreenActions key={customer} link={customer} />
+        </article>
       </div>
       <h2>{t('شاشات إضافية (اختياري)')}</h2>
       <div className="merchant-code-grid">
@@ -313,7 +299,6 @@ function BranchTools({ shop, canManage, onSaved, foodService, venue }) {
           canManage={canManage}
           venue={venue || shop.name}
           branch={shop.name}
-          clinic={clinic}
           language={shop.display_language}
           onLanguage={(display_language) => onSaved?.({ ...shop, display_language })}
           screenStyle={shop.display_style}
